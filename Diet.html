@@ -145,9 +145,12 @@
                     </div>
                 </div>
                 <h2 id="latest-weight-display" class="text-2xl font-bold tracking-tight">-- <span class="text-sm font-normal">kg</span></h2>
-                <div class="mt-2 text-[11px] text-slate-300 flex justify-between items-center pt-2 border-t border-white/10">
-                    <span>目標: <strong id="goal-weight-display" class="text-white">--kg</strong></span>
-                    <button type="button" onclick="openWeightModal()" class="underline hover:text-white">入力</button>
+                <div class="mt-2 text-[11px] text-slate-300 flex justify-between items-center pt-2 border-t border-white/10 gap-2">
+                    <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+                        <span>目標: <strong id="goal-weight-display" class="text-white">--kg</strong></span>
+                        <span id="start-weight-diff-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold"></span>
+                    </div>
+                    <button type="button" onclick="openWeightModal()" class="underline hover:text-white shrink-0">入力</button>
                 </div>
             </div>
 
@@ -2572,6 +2575,8 @@
 
         function renderWeightApp() {
             document.getElementById('goal-weight-display').textContent = `${goalWeight}kg`;
+            const startDiffBadge = document.getElementById('start-weight-diff-badge');
+
             if (weightRecords.length > 0) {
                 const latest = weightRecords[0];
                 document.getElementById('latest-weight-display').innerHTML = `${Number(latest.weight).toFixed(1)} <span class="text-sm font-normal">kg</span>`;
@@ -2581,9 +2586,28 @@
                 } else {
                     document.getElementById('weight-diff-badge').textContent = '初回';
                 }
+
+                // スタート時（最も古い記録）からの増減計算
+                const startRecord = weightRecords[weightRecords.length - 1];
+                const totalDiff = Number((Number(latest.weight) - Number(startRecord.weight)).toFixed(1));
+                startDiffBadge.classList.remove('hidden');
+
+                if (totalDiff < 0) {
+                    startDiffBadge.textContent = `開始比 -${Math.abs(totalDiff).toFixed(1)}kg`;
+                    startDiffBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/25 text-emerald-200 border border-emerald-400/30';
+                } else if (totalDiff > 0) {
+                    startDiffBadge.textContent = `開始比 +${totalDiff.toFixed(1)}kg`;
+                    startDiffBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/25 text-rose-200 border border-rose-400/30';
+                } else {
+                    startDiffBadge.textContent = `開始比 ±0.0kg`;
+                    startDiffBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/15 text-slate-200';
+                }
             } else {
                 document.getElementById('latest-weight-display').innerHTML = `-- <span class="text-sm font-normal">kg</span>`;
                 document.getElementById('weight-diff-badge').textContent = '--';
+                if (startDiffBadge) {
+                    startDiffBadge.classList.add('hidden');
+                }
             }
         }
 
