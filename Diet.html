@@ -823,14 +823,17 @@
                 <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-semibold py-2.5 rounded-xl transition shadow-sm">設定を保存する</button>
             </form>
             <div class="space-y-3 pt-2 text-xs">
-                <h4 class="font-bold text-slate-700 uppercase text-[10px] tracking-wider">データのバックアップ・復元 (JSON)</h4>
+                <h4 class="font-bold text-slate-700 uppercase text-[10px] tracking-wider">全データのバックアップ・復元 (JSON)</h4>
+                <p class="text-[11px] text-slate-500 leading-relaxed">
+                    カロリー・体重・工夫の記録・プリセット・連続記録/フリーズ・徳ポイント/履歴/マスタ・保有チケット・各種設定をすべて一括保存・復元します。
+                </p>
                 <div class="grid grid-cols-2 gap-2">
                     <button type="button" onclick="exportData()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold py-2.5 rounded-xl transition flex items-center justify-center gap-1.5 border border-indigo-200">
                         <i data-lucide="download" class="w-4 h-4"></i> エクスポート
                     </button>
                     <label class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer border border-slate-200">
                         <i data-lucide="upload" class="w-4 h-4"></i> インポート
-                        <input type="file" id="import-file" accept=".json" onchange="importData(event)" class="hidden">
+                        <input type="file" id="import-file" accept=".json,application/json" onchange="importData(event)" class="hidden">
                     </label>
                 </div>
             </div>
@@ -2323,7 +2326,7 @@
             });
         }
 
-        /* ==================== 設定・エクスポート／インポート ==================== */
+        /* ==================== 設定・全データ エクスポート／インポート ==================== */
 
         function openGoalModal() {
             document.getElementById('goal-input').value = dailyGoal;
@@ -2375,8 +2378,66 @@
             showToast('設定を保存しました');
         }
 
+        // アプリで使用するすべてのlocalStorageキーの一覧
+        const ALL_STORAGE_KEYS = [
+            'calorie_records',
+            'weight_records',
+            'success_strategies',
+            'preset_foods',
+            'favorite_foods',
+            'recommended_foods',
+            'calorie_goal',
+            'goal_weight',
+            'ask_alcohol_on_close',
+            'hide_weight_card',
+            'calorie_play_count',
+            'plays_per_freeze',
+            'calorie_deficit_count',
+            'calorie_freeze_count',
+            'virtue_master_list',
+            'virtue_points',
+            'virtue_total_points',
+            'virtue_points_per_play',
+            'virtue_history_list',
+            'calorie_tickets'
+        ];
+
         function exportData() {
+            // 現在のメモリ上の最新状態をlocalStorageへ同期しておく
+            localStorage.setItem('calorie_records', JSON.stringify(records));
+            localStorage.setItem('weight_records', JSON.stringify(weightRecords));
+            localStorage.setItem('success_strategies', JSON.stringify(strategies));
+            localStorage.setItem('preset_foods', JSON.stringify(presetFoods));
+            localStorage.setItem('calorie_goal', String(dailyGoal));
+            localStorage.setItem('goal_weight', String(goalWeight));
+            localStorage.setItem('ask_alcohol_on_close', String(askAlcoholOnClose));
+            localStorage.setItem('hide_weight_card', String(isWeightCardHidden));
+            localStorage.setItem('calorie_play_count', String(playCount));
+            localStorage.setItem('plays_per_freeze', String(playsPerFreeze));
+            localStorage.setItem('calorie_deficit_count', String(deficitCount));
+            localStorage.setItem('calorie_freeze_count', String(freezeCount));
+            localStorage.setItem('virtue_master_list', JSON.stringify(virtueMaster));
+            localStorage.setItem('virtue_points', String(virtuePoints));
+            localStorage.setItem('virtue_total_points', String(virtueTotalPoints));
+            localStorage.setItem('virtue_points_per_play', String(virtuePointsPerPlay));
+            localStorage.setItem('virtue_history_list', JSON.stringify(virtueHistory));
+            localStorage.setItem('calorie_tickets', JSON.stringify(calorieTickets));
+
+            // localStorageに保存されている全キー・値をスナップショットとして収集
+            const rawStorageSnapshot = {};
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (key !== null) {
+                    rawStorageSnapshot[key] = localStorage.getItem(key);
+                }
+            }
+
             const data = {
+                _meta: {
+                    app: 'Clean Sheet',
+                    version: 2,
+                    exportedAt: new Date().toISOString()
+                },
                 calorie_records: records,
                 weight_records: weightRecords,
                 success_strategies: strategies,
@@ -2394,15 +2455,52 @@
                 virtue_total_points: virtueTotalPoints,
                 virtue_points_per_play: virtuePointsPerPlay,
                 virtue_history_list: virtueHistory,
-                calorie_tickets: calorieTickets
+                calorie_tickets: calorieTickets,
+                _raw_local_storage: rawStorageSnapshot
             };
-            const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(data, null, 2));
+
+            const jsonString = JSON.stringify(data, null, 2);
+            const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
             const downloadAnchor = document.createElement('a');
-            downloadAnchor.setAttribute('href', dataStr);
-            downloadAnchor.setAttribute('download', `diet_tracker_backup_${new Date().toISOString().split('T')[0]}.json`);
+            downloadAnchor.href = url;
+            downloadAnchor.download = `clean_sheet_full_backup_${new Date().toISOString().split('T')[0]}.json`;
             document.body.appendChild(downloadAnchor);
             downloadAnchor.click();
             downloadAnchor.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast('全データをエクスポートしました');
+        }
+
+        function reloadAllStateFromStorage() {
+            records = safeParseJSON('calorie_records', []);
+            weightRecords = safeParseJSON('weight_records', []);
+            strategies = safeParseJSON('success_strategies', []);
+            isWeightCardHidden = safeParseBool('hide_weight_card', false);
+
+            const loadedVirtueMaster = safeParseJSON('virtue_master_list', null);
+            virtueMaster = (Array.isArray(loadedVirtueMaster) && loadedVirtueMaster.length > 0)
+                ? loadedVirtueMaster
+                : [...DEFAULT_VIRTUE_MASTER];
+
+            virtuePoints = safeParseInt('virtue_points', 0, 0);
+            virtueTotalPoints = safeParseInt('virtue_total_points', 0, 0);
+            virtuePointsPerPlay = safeParseInt('virtue_points_per_play', 5, 1);
+            const loadedVirtueHistory = safeParseJSON('virtue_history_list', []);
+            virtueHistory = Array.isArray(loadedVirtueHistory) ? loadedVirtueHistory : [];
+            const loadedTickets = safeParseJSON('calorie_tickets', []);
+            calorieTickets = Array.isArray(loadedTickets) ? loadedTickets : [];
+
+            presetFoods = loadMergedPresetFoods();
+
+            dailyGoal = safeParseInt('calorie_goal', 2000, 1);
+            goalWeight = safeParseFloat('goal_weight', 60.0);
+            askAlcoholOnClose = safeParseBool('ask_alcohol_on_close', true);
+
+            playCount = safeParseInt('calorie_play_count', 0, 0);
+            playsPerFreeze = safeParseInt('plays_per_freeze', 3, 1);
+            deficitCount = safeParseInt('calorie_deficit_count', 0, 0);
+            freezeCount = safeParseInt('calorie_freeze_count', 0, 0);
         }
 
         function importData(event) {
@@ -2412,16 +2510,36 @@
             fileReader.onload = e => {
                 try {
                     const imported = JSON.parse(e.target.result);
-                    if (Array.isArray(imported.calorie_records)) { records = imported.calorie_records; localStorage.setItem('calorie_records', JSON.stringify(records)); }
-                    if (Array.isArray(imported.weight_records)) { weightRecords = imported.weight_records; localStorage.setItem('weight_records', JSON.stringify(weightRecords)); }
-                    if (Array.isArray(imported.success_strategies)) { strategies = imported.success_strategies; localStorage.setItem('success_strategies', JSON.stringify(strategies)); }
-                    
+                    if (!imported || typeof imported !== 'object') {
+                        throw new Error('Invalid JSON structure');
+                    }
+
+                    // 1. _raw_local_storage スナップショットが含まれている場合は全キーを忠実に復元
+                    if (imported._raw_local_storage && typeof imported._raw_local_storage === 'object') {
+                        Object.entries(imported._raw_local_storage).forEach(([key, val]) => {
+                            if (typeof val === 'string') {
+                                localStorage.setItem(key, val);
+                            }
+                        });
+                    }
+
+                    // 2. 構造化フィールドが存在する場合はそちらで最新値を上書き反映（互換性・手編集対応）
+                    if (Array.isArray(imported.calorie_records)) {
+                        localStorage.setItem('calorie_records', JSON.stringify(imported.calorie_records));
+                    }
+                    if (Array.isArray(imported.weight_records)) {
+                        localStorage.setItem('weight_records', JSON.stringify(imported.weight_records));
+                    }
+                    if (Array.isArray(imported.success_strategies)) {
+                        localStorage.setItem('success_strategies', JSON.stringify(imported.success_strategies));
+                    }
+
                     if (Array.isArray(imported.preset_foods)) {
-                        presetFoods = imported.preset_foods.map(item => ({
+                        const normalizedPresets = imported.preset_foods.map(item => ({
                             ...item,
                             count: typeof item.count === 'number' ? item.count : (item.useCount || 0)
                         }));
-                        localStorage.setItem('preset_foods', JSON.stringify(presetFoods));
+                        localStorage.setItem('preset_foods', JSON.stringify(normalizedPresets));
                     } else if (Array.isArray(imported.favorite_foods) || Array.isArray(imported.recommended_foods)) {
                         const combined = [...(imported.favorite_foods || []), ...(imported.recommended_foods || [])];
                         const unique = [];
@@ -2435,44 +2553,56 @@
                                 });
                             }
                         });
-                        presetFoods = unique;
-                        localStorage.setItem('preset_foods', JSON.stringify(presetFoods));
+                        localStorage.setItem('preset_foods', JSON.stringify(unique));
                     }
 
-                    if (typeof imported.calorie_goal === 'number') { dailyGoal = imported.calorie_goal; localStorage.setItem('calorie_goal', dailyGoal); }
-                    if (typeof imported.goal_weight === 'number') { goalWeight = imported.goal_weight; localStorage.setItem('goal_weight', goalWeight); }
-                    if (typeof imported.ask_alcohol_on_close === 'boolean') { askAlcoholOnClose = imported.ask_alcohol_on_close; localStorage.setItem('ask_alcohol_on_close', askAlcoholOnClose); }
-                    if (typeof imported.hide_weight_card === 'boolean') { isWeightCardHidden = imported.hide_weight_card; localStorage.setItem('hide_weight_card', isWeightCardHidden); }
-                    if (typeof imported.calorie_play_count === 'number') { playCount = imported.calorie_play_count; localStorage.setItem('calorie_play_count', playCount); }
-                    if (typeof imported.plays_per_freeze === 'number' && imported.plays_per_freeze >= 1) { playsPerFreeze = imported.plays_per_freeze; localStorage.setItem('plays_per_freeze', playsPerFreeze); }
-                    if (typeof imported.calorie_deficit_count === 'number') { deficitCount = imported.calorie_deficit_count; localStorage.setItem('calorie_deficit_count', deficitCount); }
-                    if (typeof imported.calorie_freeze_count === 'number') { freezeCount = imported.calorie_freeze_count; localStorage.setItem('calorie_freeze_count', freezeCount); }
+                    if (imported.calorie_goal !== undefined && !isNaN(Number(imported.calorie_goal))) {
+                        localStorage.setItem('calorie_goal', String(Number(imported.calorie_goal)));
+                    }
+                    if (imported.goal_weight !== undefined && !isNaN(Number(imported.goal_weight))) {
+                        localStorage.setItem('goal_weight', String(Number(imported.goal_weight)));
+                    }
+                    if (typeof imported.ask_alcohol_on_close === 'boolean') {
+                        localStorage.setItem('ask_alcohol_on_close', String(imported.ask_alcohol_on_close));
+                    }
+                    if (typeof imported.hide_weight_card === 'boolean') {
+                        localStorage.setItem('hide_weight_card', String(imported.hide_weight_card));
+                    }
+                    if (imported.calorie_play_count !== undefined && !isNaN(Number(imported.calorie_play_count))) {
+                        localStorage.setItem('calorie_play_count', String(Number(imported.calorie_play_count)));
+                    }
+                    if (imported.plays_per_freeze !== undefined && Number(imported.plays_per_freeze) >= 1) {
+                        localStorage.setItem('plays_per_freeze', String(Number(imported.plays_per_freeze)));
+                    }
+                    if (imported.calorie_deficit_count !== undefined && !isNaN(Number(imported.calorie_deficit_count))) {
+                        localStorage.setItem('calorie_deficit_count', String(Number(imported.calorie_deficit_count)));
+                    }
+                    if (imported.calorie_freeze_count !== undefined && !isNaN(Number(imported.calorie_freeze_count))) {
+                        localStorage.setItem('calorie_freeze_count', String(Number(imported.calorie_freeze_count)));
+                    }
 
                     if (Array.isArray(imported.virtue_master_list) && imported.virtue_master_list.length > 0) {
-                        virtueMaster = imported.virtue_master_list;
-                        localStorage.setItem('virtue_master_list', JSON.stringify(virtueMaster));
+                        localStorage.setItem('virtue_master_list', JSON.stringify(imported.virtue_master_list));
                     }
-                    if (typeof imported.virtue_points === 'number') {
-                        virtuePoints = imported.virtue_points;
-                        localStorage.setItem('virtue_points', virtuePoints);
+                    if (imported.virtue_points !== undefined && !isNaN(Number(imported.virtue_points))) {
+                        localStorage.setItem('virtue_points', String(Number(imported.virtue_points)));
                     }
-                    if (typeof imported.virtue_total_points === 'number') {
-                        virtueTotalPoints = imported.virtue_total_points;
-                        localStorage.setItem('virtue_total_points', virtueTotalPoints);
+                    if (imported.virtue_total_points !== undefined && !isNaN(Number(imported.virtue_total_points))) {
+                        localStorage.setItem('virtue_total_points', String(Number(imported.virtue_total_points)));
                     }
-                    if (typeof imported.virtue_points_per_play === 'number' && imported.virtue_points_per_play >= 1) {
-                        virtuePointsPerPlay = imported.virtue_points_per_play;
-                        localStorage.setItem('virtue_points_per_play', virtuePointsPerPlay);
+                    if (imported.virtue_points_per_play !== undefined && Number(imported.virtue_points_per_play) >= 1) {
+                        localStorage.setItem('virtue_points_per_play', String(Number(imported.virtue_points_per_play)));
                     }
                     if (Array.isArray(imported.virtue_history_list)) {
-                        virtueHistory = imported.virtue_history_list;
-                        localStorage.setItem('virtue_history_list', JSON.stringify(virtueHistory));
+                        localStorage.setItem('virtue_history_list', JSON.stringify(imported.virtue_history_list));
                     }
                     if (Array.isArray(imported.calorie_tickets)) {
-                        calorieTickets = imported.calorie_tickets;
-                        localStorage.setItem('calorie_tickets', JSON.stringify(calorieTickets));
+                        localStorage.setItem('calorie_tickets', JSON.stringify(imported.calorie_tickets));
                     }
-                    
+
+                    // 3. localStorageから全メモリ変数を再読み込みして画面全体を更新
+                    reloadAllStateFromStorage();
+
                     applyWeightCardVisibility();
                     renderApp();
                     renderWeightApp();
@@ -2480,7 +2610,7 @@
                     updateVirtueSummaryUI();
                     closeGoalModal();
                     event.target.value = '';
-                    showAppDialog({ title: '復元完了', message: 'データを正常に復元しました！' });
+                    showAppDialog({ title: '復元完了', message: 'すべての情報と設定を正常に復元しました！' });
                 } catch (err) {
                     event.target.value = '';
                     showAppDialog({ title: 'エラー', message: 'ファイルの読み込みに失敗しました。正しいJSONファイルかご確認ください。' });
