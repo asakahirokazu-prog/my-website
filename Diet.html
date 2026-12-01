@@ -4,23 +4,21 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Clean Sheet - 健康管理</title>
-    <link rel="manifest" href='data:application/manifest+json,{
+    <!-- iPhone（iOS）ホーム画面追加用ワンソースアイコン & PWAマニフェスト -->
+    <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%237cc7ec'/%3E%3Cg fill='none' stroke='%23004a99' stroke-width='20' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='226' cy='168' r='26'/%3E%3Cpath d='M162 294 C162 232 188 214 234 206 C262 200 282 182 292 142 L292 114 C292 102 308 102 308 114 L308 136 C318 136 324 144 324 156 L324 176 C324 190 316 202 306 212 C292 268 264 304 214 334 L214 416 C214 432 188 432 188 416 L188 264 C180 274 178 286 178 298 C178 310 162 310 162 294 Z'/%3E%3Cpath d='M232 342 C254 326 272 306 286 280 L286 416 C286 432 260 432 260 416 L260 342 Z'/%3E%3C/g%3E%3C/svg%3E">
+    <link id="favicon-link" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%237cc7ec'/%3E%3Cg fill='none' stroke='%23004a99' stroke-width='20' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='226' cy='168' r='26'/%3E%3Cpath d='M162 294 C162 232 188 214 234 206 C262 200 282 182 292 142 L292 114 C292 102 308 102 308 114 L308 136 C318 136 324 144 324 156 L324 176 C324 190 316 202 306 212 C292 268 264 304 214 334 L214 416 C214 432 188 432 188 416 L188 264 C180 274 178 286 178 298 C178 310 162 310 162 294 Z'/%3E%3Cpath d='M232 342 C254 326 272 306 286 280 L286 416 C286 432 260 432 260 416 L260 342 Z'/%3E%3C/g%3E%3C/svg%3E">
+    <link id="app-manifest-link" rel="manifest" href='data:application/manifest+json,{
         "name": "Clean Sheet",
         "short_name": "Clean Sheet",
         "start_url": ".",
         "display": "standalone",
         "background_color": "#f1f5f9",
-        "theme_color": "#10b981",
+        "theme_color": "#7cc7ec",
         "icons": [
             {
-                "src": "https://placehold.co/192x192/10b981/ffffff?text=CleanSheet",
-                "sizes": "192x192",
-                "type": "image/png"
-            },
-            {
-                "src": "https://placehold.co/512x512/10b981/ffffff?text=CleanSheet",
+                "src": "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 512 512%27%3E%3Crect width=%27512%27 height=%27512%27 rx=%27112%27 fill=%27%237cc7ec%27/%3E%3Cg fill=%27none%27 stroke=%27%23004a99%27 stroke-width=%2720%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Ccircle cx=%27226%27 cy=%27168%27 r=%2726%27/%3E%3Cpath d=%27M162 294 C162 232 188 214 234 206 C262 200 282 182 292 142 L292 114 C292 102 308 102 308 114 L308 136 C318 136 324 144 324 156 L324 176 C324 190 316 202 306 212 C292 268 264 304 214 334 L214 416 C214 432 188 432 188 416 L188 264 C180 274 178 286 178 298 C178 310 162 310 162 294 Z%27/%3E%3Cpath d=%27M232 342 C254 326 272 306 286 280 L286 416 C286 432 260 432 260 416 L260 342 Z%27/%3E%3C/g%3E%3C/svg%3E",
                 "sizes": "512x512",
-                "type": "image/png"
+                "type": "image/svg+xml"
             }
         ]
     }'>
@@ -28,6 +26,34 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Clean Sheet">
+    <script>
+        // iOS Safariの「ホーム画面に追加」はPNG形式のapple-touch-iconを最も確実に認識するため、
+        // ページ読込直後にインラインSVGから高解像度PNG(512x512)を自動生成して差し替える
+        (function setupIosTouchIcon() {
+            const svgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+                <rect width="512" height="512" fill="#7cc7ec"/>
+                <g fill="none" stroke="#004a99" stroke-width="20" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="226" cy="168" r="26"/>
+                    <path d="M162 294 C162 232 188 214 234 206 C262 200 282 182 292 142 L292 114 C292 102 308 102 308 114 L308 136 C318 136 324 144 324 156 L324 176 C324 190 316 202 306 212 C292 268 264 304 214 334 L214 416 C214 432 188 432 188 416 L188 264 C180 274 178 286 178 298 C178 310 162 310 162 294 Z"/>
+                    <path d="M232 342 C254 326 272 306 286 280 L286 416 C286 432 260 432 260 416 L260 342 Z"/>
+                </g>
+            </svg>`;
+            const img = new Image();
+            img.onload = function () {
+                try {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 512;
+                    canvas.height = 512;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, 512, 512);
+                    const pngDataUrl = canvas.toDataURL('image/png');
+                    const touchLink = document.getElementById('apple-touch-icon-link');
+                    if (touchLink) touchLink.href = pngDataUrl;
+                } catch (e) {}
+            };
+            img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup);
+        })();
+    </script>
 
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
