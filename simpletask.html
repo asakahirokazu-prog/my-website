@@ -136,6 +136,33 @@
         .task-item {
             transition: background-color 0.15s ease;
         }
+        .schedule-slot {
+            min-height: 54px;
+            transition: background-color .15s ease, border-color .15s ease;
+        }
+        .schedule-slot.drag-over {
+            background: #eef2ff;
+            border-color: #818cf8;
+        }
+        .schedule-task {
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            cursor: grab;
+        }
+        .schedule-task:active { cursor: grabbing; }
+        .schedule-task.dragging {
+            opacity: .45;
+            transform: scale(.98);
+        }
+        .schedule-task.touch-dragging {
+            position: fixed;
+            z-index: 100;
+            pointer-events: none;
+            opacity: .92;
+            box-shadow: 0 12px 30px rgba(15, 23, 42, .22);
+            width: min(70vw, 300px);
+        }
         /* iPhoneのノッチ・ホームインジケーター（Safe Area）対応 */
         .safe-top {
             padding-top: max(1.25rem, env(safe-area-inset-top));
@@ -169,13 +196,22 @@
                         <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">タスク</h1>
                     </div>
 
-                    <button
-                        type="button"
-                        id="clear-completed-btn"
-                        class="hidden text-xs text-rose-500 hover:text-rose-600 hover:underline font-medium transition-colors py-1 px-2 rounded-lg hover:bg-rose-50"
-                    >
-                        完了済みを削除
-                    </button>
+                    <div class="flex items-center gap-1.5">
+                        <button
+                            type="button"
+                            id="schedule-mode-btn"
+                            class="text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-100 rounded-lg transition-colors py-2 px-2.5"
+                        >
+                            <span aria-hidden="true">▦</span> スケジュールモード
+                        </button>
+                        <button
+                            type="button"
+                            id="clear-completed-btn"
+                            class="hidden text-xs text-rose-500 hover:text-rose-600 hover:underline font-medium transition-colors py-1 px-2 rounded-lg hover:bg-rose-50"
+                        >
+                            完了済みを削除
+                        </button>
+                    </div>
                 </div>
 
                 <!-- フィルタータブ（未完了・完了・すべて / デフォルト: 未完了） -->
@@ -234,6 +270,44 @@
         </section>
 
     </div>
+
+    <!-- =========================================================
+         スケジュールモード
+         ========================================================= -->
+    <section id="schedule-view" class="fixed inset-0 z-40 hidden bg-slate-100">
+        <div class="w-full max-w-2xl h-full mx-auto bg-white flex flex-col shadow-xl">
+            <header class="safe-top px-4 sm:px-5 pb-3 pt-3 border-b border-slate-200 bg-white shrink-0">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="text-[11px] font-semibold tracking-wider text-indigo-600">DAILY PLANNER</p>
+                        <h2 class="text-lg sm:text-xl font-bold text-slate-900">1日のスケジュール</h2>
+                    </div>
+                    <button id="close-schedule-btn" type="button"
+                        class="shrink-0 px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200">
+                        閉じる
+                    </button>
+                </div>
+                <p class="text-xs text-slate-500 mt-3">タスクをドラッグして時間を移動できます。終わったタスクはチェックしてください。</p>
+                <div class="mt-3 flex items-center gap-3 text-xs">
+                    <label class="flex items-center gap-1.5 text-slate-600">開始
+                        <input id="schedule-start-time" type="time" step="3600" value="07:00" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-800">
+                    </label>
+                    <label class="flex items-center gap-1.5 text-slate-600">終了
+                        <input id="schedule-end-time" type="time" step="3600" value="22:00" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-800">
+                    </label>
+                    <span class="text-[10px] text-slate-400">1時間ごと</span>
+                </div>
+            </header>
+            <div id="schedule-scroll" class="flex-1 overflow-y-auto custom-scrollbar p-3 sm:p-5">
+                <div id="schedule-grid" class="space-y-1.5"></div>
+                <div id="schedule-unassigned" class="hidden mt-5 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-3">
+                    <p class="text-xs font-bold text-slate-500 mb-2">時間未設定のタスク</p>
+                    <div id="schedule-unassigned-list" class="flex flex-wrap gap-2"></div>
+                </div>
+                <p class="text-[11px] text-slate-400 text-center py-4">時間帯は設定した開始〜終了時刻です。タスクを空き時間へ移動できます。</p>
+            </div>
+        </div>
+    </section>
 
     <!-- =========================================================
          タスク入力モーダル（中央 / モバイルではボトムシート風）
@@ -376,6 +450,32 @@
             const suggestionContainer = document.getElementById('suggestion-container');
             const suggestionLabel = document.getElementById('suggestion-label');
             const suggestionList = document.getElementById('suggestion-list');
+            const scheduleModeBtn = document.getElementById('schedule-mode-btn');
+            const scheduleView = document.getElementById('schedule-view');
+            const scheduleGrid = document.getElementById('schedule-grid');
+            const scheduleUnassigned = document.getElementById('schedule-unassigned');
+            const scheduleUnassignedList = document.getElementById('schedule-unassigned-list');
+            const closeScheduleBtn = document.getElementById('close-schedule-btn');
+            const scheduleScroll = document.getElementById('schedule-scroll');
+            const scheduleStartInput = document.getElementById('schedule-start-time');
+            const scheduleEndInput = document.getElementById('schedule-end-time');
+            const STORAGE_KEY_SCHEDULE = 'minimal_todo_schedule_v1';
+            const STORAGE_KEY_SCHEDULE_SETTINGS = 'minimal_todo_schedule_settings_v1';
+            const savedScheduleSettings = loadFromStorage(STORAGE_KEY_SCHEDULE_SETTINGS, { start: '07:00', end: '22:00' });
+            let scheduleStartTime = savedScheduleSettings.start || '07:00';
+            let scheduleEndTime = savedScheduleSettings.end || '22:00';
+            scheduleStartInput.value = scheduleStartTime;
+            scheduleEndInput.value = scheduleEndTime;
+            const getStartHour = () => Number(scheduleStartTime.split(':')[0]);
+            const getEndHour = () => Number(scheduleEndTime.split(':')[0]);
+            let scheduleAssignments = loadFromStorage(STORAGE_KEY_SCHEDULE, {});
+            // 旧形式（slot: taskId）も新形式（slot: [taskId, ...]）へ変換
+            Object.keys(scheduleAssignments).forEach(slot => {
+                const value = scheduleAssignments[slot];
+                if (typeof value === 'string') scheduleAssignments[slot] = [value];
+                else if (!Array.isArray(value)) scheduleAssignments[slot] = [];
+            });
+            let touchDragState = null;
 
             // =========================================================
             // ローカルストレージ操作ユーティリティ
@@ -479,12 +579,14 @@
                 );
                 saveToStorage(STORAGE_KEY_TASKS, tasks);
                 renderTasks();
+                if (!scheduleView.classList.contains('hidden')) renderSchedule();
             }
 
             function clearCompletedTasks() {
                 tasks = tasks.filter(task => !task.completed);
                 saveToStorage(STORAGE_KEY_TASKS, tasks);
                 renderTasks();
+                if (!scheduleView.classList.contains('hidden')) renderSchedule();
             }
 
             function moveTaskToTop(id) {
@@ -760,6 +862,263 @@
             }
 
             // =========================================================
+            // スケジュールモード：未完了タスクをランダム配置・ドラッグ移動
+            // =========================================================
+            function getScheduleSlots() {
+                const slots = [];
+                for (let hour = getStartHour(); hour < getEndHour(); hour++) {
+                    slots.push(`${String(hour).padStart(2, '0')}:00`);
+                }
+                return slots;
+            }
+
+            function saveScheduleSettings() {
+                saveToStorage(STORAGE_KEY_SCHEDULE_SETTINGS, { start: scheduleStartTime, end: scheduleEndTime });
+            }
+
+            function applyScheduleTimeSettings() {
+                const start = scheduleStartInput.value || '07:00';
+                const end = scheduleEndInput.value || '22:00';
+                const startHour = Number(start.split(':')[0]);
+                const endHour = Number(end.split(':')[0]);
+                if (endHour <= startHour) {
+                    alert('終了時刻は開始時刻より後に設定してください。');
+                    scheduleStartInput.value = scheduleStartTime;
+                    scheduleEndInput.value = scheduleEndTime;
+                    return;
+                }
+                scheduleStartTime = `${String(startHour).padStart(2, '0')}:00`;
+                scheduleEndTime = `${String(endHour).padStart(2, '0')}:00`;
+                scheduleStartInput.value = scheduleStartTime;
+                scheduleEndInput.value = scheduleEndTime;
+                saveScheduleSettings();
+                renderSchedule();
+            }
+
+            function saveSchedule() {
+                saveToStorage(STORAGE_KEY_SCHEDULE, scheduleAssignments);
+            }
+
+            function shuffleArray(items) {
+                const result = [...items];
+                for (let i = result.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [result[i], result[j]] = [result[j], result[i]];
+                }
+                return result;
+            }
+
+            function createRandomSchedule() {
+                const activeTasks = tasks.filter(task => !task.completed);
+                const slots = getScheduleSlots();
+                scheduleAssignments = {};
+                // タスク一覧の上から順に、時間帯をランダムに選択（同じ時間帯への複数配置も可）
+                activeTasks.forEach(task => {
+                    const slot = slots[Math.floor(Math.random() * slots.length)];
+                    if (!scheduleAssignments[slot]) scheduleAssignments[slot] = [];
+                    scheduleAssignments[slot].push(task.id);
+                });
+                saveSchedule();
+                renderSchedule();
+            }
+
+            function openSchedule() {
+                if (Object.values(scheduleAssignments).every(ids => !ids || ids.length === 0) && tasks.some(task => !task.completed)) {
+                    createRandomSchedule();
+                }
+                scheduleView.classList.remove('hidden');
+                renderSchedule();
+                document.body.classList.add('overflow-hidden');
+            }
+
+            function closeSchedule() {
+                scheduleView.classList.add('hidden');
+                document.body.classList.remove('overflow-hidden');
+            }
+
+            function moveScheduledTask(taskId, targetSlot) {
+                if (!taskId || !targetSlot) return;
+                const currentSlot = Object.keys(scheduleAssignments).find(
+                    slot => (scheduleAssignments[slot] || []).includes(taskId)
+                );
+                if (currentSlot === targetSlot) return;
+
+                if (currentSlot) {
+                    scheduleAssignments[currentSlot] = scheduleAssignments[currentSlot].filter(id => id !== taskId);
+                    if (scheduleAssignments[currentSlot].length === 0) delete scheduleAssignments[currentSlot];
+                }
+                if (!scheduleAssignments[targetSlot]) scheduleAssignments[targetSlot] = [];
+                if (!scheduleAssignments[targetSlot].includes(taskId)) {
+                    scheduleAssignments[targetSlot].push(taskId);
+                }
+                saveSchedule();
+                renderSchedule();
+            }
+
+            function moveTaskToUnassigned(taskId) {
+                const currentSlot = Object.keys(scheduleAssignments).find(
+                    slot => (scheduleAssignments[slot] || []).includes(taskId)
+                );
+                if (!currentSlot) return;
+                scheduleAssignments[currentSlot] = scheduleAssignments[currentSlot].filter(id => id !== taskId);
+                if (scheduleAssignments[currentSlot].length === 0) delete scheduleAssignments[currentSlot];
+                saveSchedule();
+                renderSchedule();
+            }
+
+            function renderSchedule() {
+                const slots = getScheduleSlots();
+                const activeTasks = tasks.filter(task => !task.completed);
+                const taskById = new Map(tasks.map(task => [task.id, task]));
+
+                // 削除済みタスクだけを割当から除去（完了タスクは表示に残す）
+                Object.keys(scheduleAssignments).forEach(slot => {
+                    scheduleAssignments[slot] = (scheduleAssignments[slot] || []).filter(id => taskById.has(id));
+                    if (scheduleAssignments[slot].length === 0) delete scheduleAssignments[slot];
+                });
+                saveSchedule();
+
+                scheduleGrid.innerHTML = '';
+                slots.forEach(slot => {
+                    const taskIds = scheduleAssignments[slot] || [];
+                    const row = document.createElement('div');
+                    row.className = 'schedule-slot grid grid-cols-[58px_minmax(0,1fr)] sm:grid-cols-[72px_minmax(0,1fr)] gap-2 items-stretch';
+                    row.dataset.slot = slot;
+
+                    const time = document.createElement('div');
+                    time.className = 'pt-3 text-xs font-semibold text-slate-400 tabular-nums';
+                    time.textContent = slot;
+
+                    const area = document.createElement('div');
+                    area.className = 'min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-1.5 flex flex-col gap-1.5';
+                    area.dataset.slot = slot;
+
+                    if (taskIds.length) {
+                        taskIds.forEach(taskId => {
+                            const task = taskById.get(taskId);
+                            if (!task) return;
+                            const card = document.createElement('div');
+                            card.className = `schedule-task w-full flex items-center gap-2 rounded-lg border px-3 py-2.5 shadow-sm ${task.completed ? 'bg-sky-50 border-sky-200' : 'bg-blue-100 border-blue-300'}`;
+                            card.draggable = !task.completed;
+                            card.dataset.taskId = task.id;
+                            const grip = document.createElement('span');
+                            grip.className = `text-sm ${task.completed ? 'text-slate-300' : 'text-indigo-400'}`;
+                            grip.textContent = '⠿';
+                            grip.setAttribute('aria-hidden', 'true');
+                            const label = document.createElement('span');
+                            label.className = `text-sm font-medium break-words min-w-0 flex-1 ${task.completed ? 'text-slate-400 line-through' : 'text-slate-800'}`;
+                            label.textContent = task.text;
+                            const check = document.createElement('input');
+                            check.type = 'checkbox';
+                            check.checked = task.completed;
+                            check.setAttribute('aria-label', task.completed ? '未完了に戻す' : '完了にする');
+                            check.className = 'w-5 h-5 shrink-0 accent-emerald-600';
+                            check.addEventListener('click', event => event.stopPropagation());
+                            check.addEventListener('change', () => toggleTask(task.id));
+                            card.append(grip, label, check);
+
+                            card.addEventListener('dragstart', event => {
+                                if (task.completed) { event.preventDefault(); return; }
+                                event.dataTransfer.setData('text/plain', task.id);
+                                event.dataTransfer.effectAllowed = 'move';
+                                card.classList.add('dragging');
+                            });
+                            card.addEventListener('dragend', () => card.classList.remove('dragging'));
+                            card.addEventListener('pointerdown', event => {
+                                if (!task.completed && event.target !== check && event.pointerType === 'touch') startTouchDrag(event, task.id, card);
+                            });
+                            area.appendChild(card);
+                        });
+                    } else {
+                        const hint = document.createElement('span');
+                        hint.className = 'text-xs text-slate-300 px-2 py-2';
+                        hint.textContent = '空き時間 — タスクをここへ';
+                        area.appendChild(hint);
+                    }
+
+                    area.addEventListener('dragover', event => {
+                        event.preventDefault();
+                        area.classList.add('drag-over');
+                    });
+                    area.addEventListener('dragleave', () => area.classList.remove('drag-over'));
+                    area.addEventListener('drop', event => {
+                        event.preventDefault();
+                        area.classList.remove('drag-over');
+                        moveScheduledTask(event.dataTransfer.getData('text/plain'), slot);
+                    });
+
+                    row.append(time, area);
+                    scheduleGrid.appendChild(row);
+                });
+
+                const assignedIds = new Set(Object.values(scheduleAssignments).flat());
+                const unassigned = activeTasks.filter(task => !assignedIds.has(task.id));
+                scheduleUnassignedList.innerHTML = '';
+                scheduleUnassigned.classList.toggle('hidden', unassigned.length === 0);
+                unassigned.forEach(task => {
+                    const chip = document.createElement('button');
+                    chip.type = 'button';
+                    chip.className = 'schedule-task text-xs font-medium text-slate-700 bg-sky-100 border border-sky-300 rounded-lg px-3 py-2 shadow-sm';
+                    chip.textContent = `⠿ ${task.text}`;
+                    chip.draggable = true;
+                    chip.dataset.taskId = task.id;
+                    chip.addEventListener('dragstart', event => {
+                        event.dataTransfer.setData('text/plain', task.id);
+                        event.dataTransfer.effectAllowed = 'move';
+                    });
+                    chip.addEventListener('pointerdown', event => {
+                        if (event.pointerType === 'touch') startTouchDrag(event, task.id, chip);
+                    });
+                    scheduleUnassignedList.appendChild(chip);
+                });
+            }
+
+            function startTouchDrag(event, taskId, sourceElement) {
+                if (event.button !== 0) return;
+                const rect = sourceElement.getBoundingClientRect();
+                const ghost = sourceElement.cloneNode(true);
+                ghost.classList.add('touch-dragging');
+                ghost.style.left = `${event.clientX - Math.min(event.clientX - rect.left, rect.width / 2)}px`;
+                ghost.style.top = `${event.clientY - 18}px`;
+                document.body.appendChild(ghost);
+                sourceElement.classList.add('dragging');
+                touchDragState = { taskId, sourceElement, ghost };
+                event.preventDefault();
+                const onMove = moveEvent => {
+                    if (!touchDragState) return;
+                    const scrollRect = scheduleScroll.getBoundingClientRect();
+                    if (moveEvent.clientY < scrollRect.top + 72) scheduleScroll.scrollTop -= 18;
+                    else if (moveEvent.clientY > scrollRect.bottom - 72) scheduleScroll.scrollTop += 18;
+                    ghost.style.left = `${moveEvent.clientX - Math.min(moveEvent.clientX - rect.left, rect.width / 2)}px`;
+                    ghost.style.top = `${moveEvent.clientY - 18}px`;
+                    document.querySelectorAll('.schedule-slot [data-slot]').forEach(el => el.classList.remove('drag-over'));
+                    const under = document.elementFromPoint(moveEvent.clientX, moveEvent.clientY);
+                    const target = under && under.closest('[data-slot]');
+                    if (target) target.classList.add('drag-over');
+                };
+                const onUp = upEvent => {
+                    if (!touchDragState) return;
+                    const under = document.elementFromPoint(upEvent.clientX, upEvent.clientY);
+                    const target = under && under.closest('[data-slot]');
+                    if (target) moveScheduledTask(taskId, target.dataset.slot);
+                    else {
+                        const unassignedArea = under && under.closest('#schedule-unassigned');
+                        if (unassignedArea) moveTaskToUnassigned(taskId);
+                    }
+                    ghost.remove();
+                    sourceElement.classList.remove('dragging');
+                    document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+                    touchDragState = null;
+                    document.removeEventListener('pointermove', onMove);
+                    document.removeEventListener('pointerup', onUp);
+                    document.removeEventListener('pointercancel', onUp);
+                };
+                document.addEventListener('pointermove', onMove, { passive: false });
+                document.addEventListener('pointerup', onUp);
+                document.addEventListener('pointercancel', onUp);
+            }
+
+            // =========================================================
             // HTMLエスケープヘルパー
             // =========================================================
             function escapeHtml(str) {
@@ -850,6 +1209,19 @@
                 if (e.key === 'Escape' && isModalOpen) {
                     closeModal();
                 }
+            });
+
+            scheduleModeBtn.addEventListener('click', openSchedule);
+            closeScheduleBtn.addEventListener('click', closeSchedule);
+            scheduleStartInput.addEventListener('change', applyScheduleTimeSettings);
+            scheduleEndInput.addEventListener('change', applyScheduleTimeSettings);
+
+            // マウス・トラックパッドでドラッグ中、スクロール領域の上下端に近づくと自動スクロール
+            document.addEventListener('dragover', event => {
+                if (scheduleView.classList.contains('hidden')) return;
+                const rect = scheduleScroll.getBoundingClientRect();
+                if (event.clientY < rect.top + 72) scheduleScroll.scrollTop -= 18;
+                else if (event.clientY > rect.bottom - 72) scheduleScroll.scrollTop += 18;
             });
 
             renderTasks();
