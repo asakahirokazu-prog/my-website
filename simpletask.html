@@ -151,13 +151,19 @@
             background: #fef3c7 !important;
             border-color: #f59e0b !important;
         }
+        /* カード全体はスクロール可能にし、左側のドラッグハンドルのみタッチドラッグを有効化 */
         .schedule-task {
-            touch-action: none;
             user-select: none;
             -webkit-user-select: none;
+        }
+        .drag-handle {
+            touch-action: none;
+            -webkit-touch-callout: none;
             cursor: grab;
         }
-        .schedule-task:active { cursor: grabbing; }
+        .drag-handle:active {
+            cursor: grabbing;
+        }
         .schedule-task.dragging {
             opacity: .45;
             transform: scale(.98);
@@ -303,7 +309,7 @@
                         閉じる
                     </button>
                 </div>
-                <p class="text-xs text-slate-500 mt-3">タスクをドラッグして時間を移動できます。明日以降で良いものは「明日以降」枠へ入れられます。</p>
+                <p class="text-xs text-slate-500 mt-3">左端の <span class="font-bold text-slate-700">⠿</span> をつかんで時間移動、右側エリアで快適に画面スクロールできます。</p>
                 <div class="mt-3 flex flex-wrap items-center gap-3 text-xs">
                     <label class="flex items-center gap-1.5 text-slate-600">開始
                         <input id="schedule-start-time" type="time" step="3600" value="07:00" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-800">
@@ -319,7 +325,8 @@
                 </p>
             </header>
 
-            <div id="schedule-scroll" class="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar p-3 sm:p-5">
+            <!-- 右側に親指スクロール用の専用余白（pr-8 sm:pr-6）を確保 -->
+            <div id="schedule-scroll" class="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar pl-3 pr-8 sm:px-5 py-3 sm:py-5 relative">
                 <!-- 時間帯ごとのタイムテーブル -->
                 <div id="schedule-grid" class="space-y-1.5"></div>
 
@@ -1105,6 +1112,7 @@
 
             /**
              * スケジュール画面内のタスクカード要素を生成するヘルパー
+             * - 左端のグリップハンドル（⠿）のみドラッグ対象とし、カード本体や右側はスクロール優先にする
              * @param {Object} task - タスクオブジェクト
              * @param {boolean} isTomorrow - 「明日以降」枠内のカードかどうか
              */
@@ -1116,41 +1124,59 @@
                         ? 'bg-amber-100/90 border-amber-300'
                         : 'bg-blue-100 border-blue-300';
 
-                card.className = `schedule-task w-full flex items-center gap-2 rounded-lg border px-3 py-2.5 shadow-sm ${baseStyle}`;
-                card.draggable = !task.completed;
+                card.className = `schedule-task w-full flex items-center gap-1.5 rounded-lg border pr-2.5 py-1.5 shadow-sm ${baseStyle}`;
                 card.dataset.taskId = task.id;
 
-                const grip = document.createElement('span');
-                grip.className = `text-sm ${task.completed ? 'text-slate-300' : isTomorrow ? 'text-amber-500' : 'text-indigo-400'}`;
+                // 左端のドラッグ専用ハンドル（PCはHTML5ドラッグ、スマホはタッチドラッグの両対応）
+                const grip = document.createElement('div');
+                grip.className = `drag-handle shrink-0 flex items-center justify-center w-9 h-9 rounded-md text-base transition-colors ${
+                    task.completed
+                        ? 'text-slate-300 cursor-default'
+                        : isTomorrow
+                            ? 'text-amber-600 hover:bg-amber-200/70 active:bg-amber-200'
+                            : 'text-indigo-500 hover:bg-blue-200/70 active:bg-blue-200'
+                }`;
                 grip.textContent = '⠿';
-                grip.setAttribute('aria-hidden', 'true');
+                grip.title = 'ドラッグして移動';
+                grip.setAttribute('aria-label', 'ドラッグして時間を移動');
 
                 const label = document.createElement('span');
-                label.className = `text-sm font-medium break-words min-w-0 flex-1 ${task.completed ? 'text-slate-400 line-through' : 'text-slate-800'}`;
+                label.className = `text-sm font-medium break-words min-w-0 flex-1 py-1 ${task.completed ? 'text-slate-400 line-through' : 'text-slate-800'}`;
                 label.textContent = task.text;
 
                 const check = document.createElement('input');
                 check.type = 'checkbox';
                 check.checked = task.completed;
                 check.setAttribute('aria-label', task.completed ? '未完了に戻す' : '完了にする');
-                check.className = 'w-5 h-5 shrink-0 accent-emerald-600 cursor-pointer';
+                check.className = 'w-5 h-5 ml-1 shrink-0 accent-emerald-600 cursor-pointer';
                 check.addEventListener('click', event => event.stopPropagation());
                 check.addEventListener('change', () => toggleTask(task.id));
 
                 card.append(grip, label, check);
 
-                card.addEventListener('dragstart', event => {
-                    if (task.completed) { event.preventDefault(); return; }
-                    event.dataTransfer.setData('text/plain', task.id);
-                    event.dataTransfer.effectAllowed = 'move';
-                    card.classList.add('dragging');
-                });
-                card.addEventListener('dragend', () => card.classList.remove('dragging'));
-                card.addEventListener('pointerdown', event => {
-                    if (!task.completed && event.target !== check && event.pointerType === 'touch') {
-                        startTouchDrag(event, task.id, card);
-                    }
-                });
+                if (!task.completed) {
+                    // PCはハンドル自体をdraggableにして確実にdragstartを発火させる
+                    grip.draggable = true;
+                    grip.addEventListener('dragstart', event => {
+                        event.stopPropagation();
+                        event.dataTransfer.setData('text/plain', task.id);
+                        event.dataTransfer.effectAllowed = 'move';
+                        if (event.dataTransfer.setDragImage) {
+                            event.dataTransfer.setDragImage(card, 24, 20);
+                        }
+                        card.classList.add('dragging');
+                    });
+                    grip.addEventListener('dragend', () => {
+                        card.classList.remove('dragging');
+                    });
+
+                    // スマホ・タッチ操作はハンドルからのみカスタムドラッグを開始
+                    grip.addEventListener('pointerdown', event => {
+                        if (event.pointerType === 'touch' || event.pointerType === 'pen') {
+                            startTouchDrag(event, task.id, card, grip);
+                        }
+                    });
+                }
 
                 return card;
             }
@@ -1268,18 +1294,37 @@
                 scheduleUnassignedList.innerHTML = '';
                 scheduleUnassigned.classList.toggle('hidden', unassigned.length === 0);
                 unassigned.forEach(task => {
-                    const chip = document.createElement('button');
-                    chip.type = 'button';
-                    chip.className = 'schedule-task text-xs font-medium text-slate-700 bg-sky-100 border border-sky-300 rounded-lg px-3 py-2 shadow-sm';
-                    chip.textContent = `⠿ ${task.text}`;
-                    chip.draggable = true;
+                    const chip = document.createElement('div');
+                    chip.className = 'schedule-task inline-flex items-center gap-1 text-xs font-medium text-slate-700 bg-sky-100 border border-sky-300 rounded-lg pr-3 py-1 shadow-sm';
                     chip.dataset.taskId = task.id;
-                    chip.addEventListener('dragstart', event => {
+
+                    const grip = document.createElement('span');
+                    grip.className = 'drag-handle inline-flex items-center justify-center w-8 h-8 text-sky-600 text-sm rounded hover:bg-sky-200/70';
+                    grip.textContent = '⠿';
+                    grip.setAttribute('aria-label', 'ドラッグして配置');
+                    grip.draggable = true;
+
+                    const textSpan = document.createElement('span');
+                    textSpan.textContent = task.text;
+
+                    chip.append(grip, textSpan);
+
+                    grip.addEventListener('dragstart', event => {
+                        event.stopPropagation();
                         event.dataTransfer.setData('text/plain', task.id);
                         event.dataTransfer.effectAllowed = 'move';
+                        if (event.dataTransfer.setDragImage) {
+                            event.dataTransfer.setDragImage(chip, 20, 16);
+                        }
+                        chip.classList.add('dragging');
                     });
-                    chip.addEventListener('pointerdown', event => {
-                        if (event.pointerType === 'touch') startTouchDrag(event, task.id, chip);
+                    grip.addEventListener('dragend', () => {
+                        chip.classList.remove('dragging');
+                    });
+                    grip.addEventListener('pointerdown', event => {
+                        if (event.pointerType === 'touch' || event.pointerType === 'pen') {
+                            startTouchDrag(event, task.id, chip, grip);
+                        }
                     });
                     scheduleUnassignedList.appendChild(chip);
                 });
@@ -1288,8 +1333,7 @@
             // 「明日以降」枠へのデスクトップ用ドロップイベントは初期化時に1度だけバインド
             bindDropZoneEvents(scheduleTomorrowArea, TOMORROW_SLOT_KEY);
 
-            function startTouchDrag(event, taskId, sourceElement) {
-                if (event.button !== 0) return;
+            function startTouchDrag(event, taskId, sourceElement, handleElement) {
                 const rect = sourceElement.getBoundingClientRect();
                 const ghost = sourceElement.cloneNode(true);
                 ghost.classList.add('touch-dragging');
@@ -1298,7 +1342,14 @@
                 document.body.appendChild(ghost);
                 sourceElement.classList.add('dragging');
                 touchDragState = { taskId, sourceElement, ghost };
+
+                if (handleElement && handleElement.setPointerCapture) {
+                    try {
+                        handleElement.setPointerCapture(event.pointerId);
+                    } catch (_) {}
+                }
                 event.preventDefault();
+
                 const onMove = moveEvent => {
                     if (!touchDragState) return;
                     const scrollRect = scheduleScroll.getBoundingClientRect();
