@@ -155,6 +155,14 @@
         .schedule-task {
             user-select: none;
             -webkit-user-select: none;
+            transition: transform 0.12s ease, opacity 0.12s ease;
+        }
+        /* 同一時間帯内での並び替え挿入位置インジケーター */
+        .schedule-task.drop-before {
+            box-shadow: 0 -3px 0 0 #4f46e5, 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+        }
+        .schedule-task.drop-after {
+            box-shadow: 0 3px 0 0 #4f46e5, 0 1px 2px rgba(0, 0, 0, 0.05) !important;
         }
         .drag-handle {
             touch-action: none;
@@ -309,7 +317,7 @@
                         閉じる
                     </button>
                 </div>
-                <p class="text-xs text-slate-500 mt-3">左端の <span class="font-bold text-slate-700">⠿</span> をつかんで時間移動、右側エリアで快適に画面スクロールできます。</p>
+                <p class="text-xs text-slate-500 mt-3">左端の <span class="font-bold text-slate-700">⠿</span> をつかんで時間移動・同じ時間帯内での並び替えができます。</p>
                 <div class="mt-3 flex flex-wrap items-center gap-3 text-xs">
                     <label class="flex items-center gap-1.5 text-slate-600">開始
                         <input id="schedule-start-time" type="time" step="3600" value="07:00" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-800">
@@ -359,7 +367,7 @@
                     <div id="schedule-unassigned-list" class="flex flex-wrap gap-2"></div>
                 </div>
 
-                <p class="text-[11px] text-slate-400 text-center py-4">時間帯または「明日以降」枠へタスクをドラッグして整理できます。</p>
+                <p class="text-[11px] text-slate-400 text-center py-4">時間帯または「明日以降」枠へタスクをドラッグして整理・順番変更できます。</p>
             </div>
         </div>
     </section>
@@ -456,7 +464,7 @@
          * シンプルタスク管理アプリケーション
          * - iPhone ホーム画面追加用アイコン（180x180 PNG）自動生成対応
          * - 「一番上に移動」「一番下に移動」ボタン搭載
-         * - スケジュールモード：「1時間ごとの時間帯」＋「明日以降」枠へのドラッグ＆ドロップ配置対応
+         * - スケジュールモード：「1時間ごとの時間帯」＋「明日以降」枠へのドラッグ＆ドロップ配置・同一時間帯内での並び替え対応
          */
         document.addEventListener('DOMContentLoaded', () => {
             // --- ストレージキーとデフォルト定型サジェスト ---
@@ -541,6 +549,7 @@
                 else if (!Array.isArray(value)) scheduleAssignments[slot] = [];
             });
             let touchDragState = null;
+            let activeDraggedTaskId = null; // HTML5ドラッグ中に参照するID
 
             // =========================================================
             // ローカルストレージ操作ユーティリティ
@@ -939,7 +948,7 @@
             }
 
             // =========================================================
-            // スケジュールモード：時間帯配置・明日以降枠・ドラッグ移動
+            // スケジュールモード：時間帯配置・明日以降枠・ドラッグ移動＆並び替え
             // =========================================================
             function getScheduleSlots() {
                 const slots = [];
@@ -1008,33 +1017,151 @@
                 document.body.classList.remove('overflow-hidden');
             }
 
-            function moveScheduledTask(taskId, targetSlot) {
+            function clearDropIndicators() {
+                document.querySelectorAll('.drop-before, .drop-after').forEach(el => {
+                    el.classList.remove('drop-before', 'drop-after');
+                });
+            }
+
+            /**
+             * ポインター座標（clientX / clientY）から、対象スロット内の挿入インデックスを算出する
+             * @param {HTMLElement} slotContainer - スロット内のカード一覧コンテナ
+             * @param {number} clientX
+             * @param {number} clientY
+             * @param {string} draggedTaskId
+             * @param {boolean} isHorizontal - 時間未設定エリアなど横並びレイアウトか
+             * @returns {{ index: number, targetCard: HTMLElement|null, position: 'before'|'after'|null }}
+             */
+            function calculateDropInsertion(slotContainer, clientX, clientY, draggedTaskId, isHorizontal = false) {
+                const cards = Array.from(slotContainer.querySelectorAll('.schedule-task'));
+                if (cards.length === 0) {
+                    return { index: 0, targetCard: null, position: null };
+                }
+
+                for (let i = 0; i < cards.length; i++) {
+                    const card = cards[i];
+                    const rect = card.getBoundingClientRect();
+                    if (isHorizontal) {
+                        const midX = rect.left + rect.width / 2;
+                        if (clientX < midX) {
+                            return {
+                                index: i,
+                                targetCard: card.dataset.taskId !== draggedTaskId ? card : null,
+                                position: 'before'
+                            };
+                        }
+                    } else {
+                        const midY = rect.top + rect.height / 2;
+                        if (clientY < midY) {
+                            return {
+                                index: i,
+                                targetCard: card.dataset.taskId !== draggedTaskId ? card : null,
+                                position: 'before'
+                            };
+                        }
+                    }
+                }
+
+                const lastCard = cards[cards.length - 1];
+                return {
+                    index: cards.length,
+                    targetCard: lastCard.dataset.taskId !== draggedTaskId ? lastCard : null,
+                    position: 'after'
+                };
+            }
+
+            /**
+             * スケジュール内のタスクを移動・並び替えする
+             * 同一時間帯内でのドロップにも対応し、指定されたインデックスへ挿入する
+             * @param {string} taskId - 移動するタスクID
+             * @param {string} targetSlot - 移動先スロットキー（'09:00'や'TOMORROW'など）
+             * @param {number|null} insertIndex - スロット内での挿入位置（省略時は末尾）
+             */
+            function moveScheduledTask(taskId, targetSlot, insertIndex = null) {
                 if (!taskId || !targetSlot) return;
+
                 const currentSlot = Object.keys(scheduleAssignments).find(
                     slot => (scheduleAssignments[slot] || []).includes(taskId)
                 );
-                if (currentSlot === targetSlot) return;
 
+                // 元のスロットから一旦除外（同じスロット内移動の場合は削除前のインデックスも把握）
+                let prevIndexInSameSlot = -1;
                 if (currentSlot) {
+                    if (currentSlot === targetSlot) {
+                        prevIndexInSameSlot = scheduleAssignments[currentSlot].indexOf(taskId);
+                    }
                     scheduleAssignments[currentSlot] = scheduleAssignments[currentSlot].filter(id => id !== taskId);
-                    if (scheduleAssignments[currentSlot].length === 0) delete scheduleAssignments[currentSlot];
+                    if (scheduleAssignments[currentSlot].length === 0 && currentSlot !== targetSlot) {
+                        delete scheduleAssignments[currentSlot];
+                    }
                 }
-                if (!scheduleAssignments[targetSlot]) scheduleAssignments[targetSlot] = [];
-                if (!scheduleAssignments[targetSlot].includes(taskId)) {
-                    scheduleAssignments[targetSlot].push(taskId);
+
+                if (!scheduleAssignments[targetSlot]) {
+                    scheduleAssignments[targetSlot] = [];
                 }
+
+                const targetList = scheduleAssignments[targetSlot];
+
+                if (insertIndex !== null && insertIndex !== undefined) {
+                    // 同一スロット内で元々より後ろへ移動する場合、除外した分だけインデックスを1つ補正
+                    let adjustedIndex = insertIndex;
+                    if (currentSlot === targetSlot && prevIndexInSameSlot !== -1 && prevIndexInSameSlot < insertIndex) {
+                        adjustedIndex = Math.max(0, insertIndex - 1);
+                    }
+                    adjustedIndex = Math.max(0, Math.min(adjustedIndex, targetList.length));
+                    targetList.splice(adjustedIndex, 0, taskId);
+                } else {
+                    targetList.push(taskId);
+                }
+
                 saveSchedule();
                 renderSchedule();
             }
 
-            function moveTaskToUnassigned(taskId) {
+            /**
+             * 「時間未設定のタスク」エリアへの移動・並び替え
+             * @param {string} taskId
+             * @param {number|null} insertIndex - 未設定タスク一覧内での挿入位置
+             */
+            function moveTaskToUnassigned(taskId, insertIndex = null) {
                 const currentSlot = Object.keys(scheduleAssignments).find(
                     slot => (scheduleAssignments[slot] || []).includes(taskId)
                 );
-                if (!currentSlot) return;
-                scheduleAssignments[currentSlot] = scheduleAssignments[currentSlot].filter(id => id !== taskId);
-                if (scheduleAssignments[currentSlot].length === 0) delete scheduleAssignments[currentSlot];
-                saveSchedule();
+                if (currentSlot) {
+                    scheduleAssignments[currentSlot] = scheduleAssignments[currentSlot].filter(id => id !== taskId);
+                    if (scheduleAssignments[currentSlot].length === 0) delete scheduleAssignments[currentSlot];
+                    saveSchedule();
+                }
+
+                // 未設定エリア内での表示順（tasks配列上の相対位置）も並び替え可能にする
+                if (insertIndex !== null && insertIndex !== undefined) {
+                    const assignedIds = new Set(Object.values(scheduleAssignments).flat());
+                    const unassignedActive = tasks.filter(t => !t.completed && !assignedIds.has(t.id));
+                    const targetTaskObj = tasks.find(t => t.id === taskId);
+
+                    if (targetTaskObj && unassignedActive.length > 1) {
+                        const withoutDragged = unassignedActive.filter(t => t.id !== taskId);
+                        const prevIdx = unassignedActive.findIndex(t => t.id === taskId);
+                        let adjIdx = insertIndex;
+                        if (prevIdx !== -1 && prevIdx < insertIndex) {
+                            adjIdx = Math.max(0, insertIndex - 1);
+                        }
+                        adjIdx = Math.max(0, Math.min(adjIdx, withoutDragged.length));
+                        withoutDragged.splice(adjIdx, 0, targetTaskObj);
+
+                        // tasks配列内の未設定アクティブタスクの位置を再構成
+                        let uPtr = 0;
+                        tasks = tasks.map(t => {
+                            if (!t.completed && !assignedIds.has(t.id)) {
+                                return withoutDragged[uPtr++];
+                            }
+                            return t;
+                        });
+                        saveToStorage(STORAGE_KEY_TASKS, tasks);
+                        renderTasks();
+                    }
+                }
+
                 renderSchedule();
             }
 
@@ -1137,8 +1264,8 @@
                             : 'text-indigo-500 hover:bg-blue-200/70 active:bg-blue-200'
                 }`;
                 grip.textContent = '⠿';
-                grip.title = 'ドラッグして移動';
-                grip.setAttribute('aria-label', 'ドラッグして時間を移動');
+                grip.title = 'ドラッグして移動・並び替え';
+                grip.setAttribute('aria-label', 'ドラッグして時間を移動・並び替え');
 
                 const label = document.createElement('span');
                 label.className = `text-sm font-medium break-words min-w-0 flex-1 py-1 ${task.completed ? 'text-slate-400 line-through' : 'text-slate-800'}`;
@@ -1159,6 +1286,7 @@
                     grip.draggable = true;
                     grip.addEventListener('dragstart', event => {
                         event.stopPropagation();
+                        activeDraggedTaskId = task.id;
                         event.dataTransfer.setData('text/plain', task.id);
                         event.dataTransfer.effectAllowed = 'move';
                         if (event.dataTransfer.setDragImage) {
@@ -1167,7 +1295,10 @@
                         card.classList.add('dragging');
                     });
                     grip.addEventListener('dragend', () => {
+                        activeDraggedTaskId = null;
                         card.classList.remove('dragging');
+                        clearDropIndicators();
+                        document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
                     });
 
                     // スマホ・タッチ操作はハンドルからのみカスタムドラッグを開始
@@ -1183,23 +1314,46 @@
 
             /**
              * ドロップ対象エリアにドラッグ＆ドロップイベントをバインドするヘルパー
+             * 同一時間帯内での並び替え位置インジケーター表示・挿入インデックス計算にも対応
              */
             function bindDropZoneEvents(element, targetSlotKey) {
                 element.addEventListener('dragover', event => {
                     event.preventDefault();
                     element.classList.add('drag-over');
+
+                    clearDropIndicators();
+                    const { targetCard, position } = calculateDropInsertion(
+                        element,
+                        event.clientX,
+                        event.clientY,
+                        activeDraggedTaskId,
+                        false
+                    );
+                    if (targetCard && position) {
+                        targetCard.classList.add(position === 'before' ? 'drop-before' : 'drop-after');
+                    }
                 });
                 element.addEventListener('dragleave', event => {
                     // 子要素への移動では解除しない
                     if (!element.contains(event.relatedTarget)) {
                         element.classList.remove('drag-over');
+                        clearDropIndicators();
                     }
                 });
                 element.addEventListener('drop', event => {
                     event.preventDefault();
                     element.classList.remove('drag-over');
-                    const taskId = event.dataTransfer.getData('text/plain');
-                    moveScheduledTask(taskId, targetSlotKey);
+                    clearDropIndicators();
+
+                    const taskId = event.dataTransfer.getData('text/plain') || activeDraggedTaskId;
+                    const { index } = calculateDropInsertion(
+                        element,
+                        event.clientX,
+                        event.clientY,
+                        taskId,
+                        false
+                    );
+                    moveScheduledTask(taskId, targetSlotKey, index);
                 });
             }
 
@@ -1311,6 +1465,7 @@
 
                     grip.addEventListener('dragstart', event => {
                         event.stopPropagation();
+                        activeDraggedTaskId = task.id;
                         event.dataTransfer.setData('text/plain', task.id);
                         event.dataTransfer.effectAllowed = 'move';
                         if (event.dataTransfer.setDragImage) {
@@ -1319,7 +1474,10 @@
                         chip.classList.add('dragging');
                     });
                     grip.addEventListener('dragend', () => {
+                        activeDraggedTaskId = null;
                         chip.classList.remove('dragging');
+                        clearDropIndicators();
+                        document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
                     });
                     grip.addEventListener('pointerdown', event => {
                         if (event.pointerType === 'touch' || event.pointerType === 'pen') {
@@ -1332,6 +1490,30 @@
 
             // 「明日以降」枠へのデスクトップ用ドロップイベントは初期化時に1度だけバインド
             bindDropZoneEvents(scheduleTomorrowArea, TOMORROW_SLOT_KEY);
+
+            // 「時間未設定のタスク」枠へのデスクトップ用ドロップ＆並び替え対応
+            scheduleUnassigned.addEventListener('dragover', event => {
+                event.preventDefault();
+                scheduleUnassigned.classList.add('drag-over');
+            });
+            scheduleUnassigned.addEventListener('dragleave', event => {
+                if (!scheduleUnassigned.contains(event.relatedTarget)) {
+                    scheduleUnassigned.classList.remove('drag-over');
+                }
+            });
+            scheduleUnassigned.addEventListener('drop', event => {
+                event.preventDefault();
+                scheduleUnassigned.classList.remove('drag-over');
+                const taskId = event.dataTransfer.getData('text/plain') || activeDraggedTaskId;
+                const { index } = calculateDropInsertion(
+                    scheduleUnassignedList,
+                    event.clientX,
+                    event.clientY,
+                    taskId,
+                    true
+                );
+                moveTaskToUnassigned(taskId, index);
+            });
 
             function startTouchDrag(event, taskId, sourceElement, handleElement) {
                 const rect = sourceElement.getBoundingClientRect();
@@ -1357,22 +1539,62 @@
                     else if (moveEvent.clientY > scrollRect.bottom - 72) scheduleScroll.scrollTop += 18;
                     ghost.style.left = `${moveEvent.clientX - Math.min(moveEvent.clientX - rect.left, rect.width / 2)}px`;
                     ghost.style.top = `${moveEvent.clientY - 18}px`;
+
                     document.querySelectorAll('[data-slot]').forEach(el => el.classList.remove('drag-over'));
+                    clearDropIndicators();
+
                     const under = document.elementFromPoint(moveEvent.clientX, moveEvent.clientY);
                     const target = under && under.closest('[data-slot]');
-                    if (target) target.classList.add('drag-over');
+                    if (target) {
+                        target.classList.add('drag-over');
+                        // row(grid)ではなくカード一覧が入っているコンテナ（[data-slot]の末尾要素、または#schedule-tomorrow-area）を対象にする
+                        const slotContainer = target.id === 'schedule-tomorrow-area'
+                            ? target
+                            : (target.querySelector('[data-slot]') || target);
+                        const { targetCard, position } = calculateDropInsertion(
+                            slotContainer,
+                            moveEvent.clientX,
+                            moveEvent.clientY,
+                            taskId,
+                            false
+                        );
+                        if (targetCard && position) {
+                            targetCard.classList.add(position === 'before' ? 'drop-before' : 'drop-after');
+                        }
+                    }
                 };
                 const onUp = upEvent => {
                     if (!touchDragState) return;
                     const under = document.elementFromPoint(upEvent.clientX, upEvent.clientY);
                     const target = under && under.closest('[data-slot]');
-                    if (target) moveScheduledTask(taskId, target.dataset.slot);
-                    else {
+                    if (target) {
+                        const slotContainer = target.id === 'schedule-tomorrow-area'
+                            ? target
+                            : (target.querySelector('[data-slot]') || target);
+                        const { index } = calculateDropInsertion(
+                            slotContainer,
+                            upEvent.clientX,
+                            upEvent.clientY,
+                            taskId,
+                            false
+                        );
+                        moveScheduledTask(taskId, target.dataset.slot, index);
+                    } else {
                         const unassignedArea = under && under.closest('#schedule-unassigned');
-                        if (unassignedArea) moveTaskToUnassigned(taskId);
+                        if (unassignedArea) {
+                            const { index } = calculateDropInsertion(
+                                scheduleUnassignedList,
+                                upEvent.clientX,
+                                upEvent.clientY,
+                                taskId,
+                                true
+                            );
+                            moveTaskToUnassigned(taskId, index);
+                        }
                     }
                     ghost.remove();
                     sourceElement.classList.remove('dragging');
+                    clearDropIndicators();
                     document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
                     touchDragState = null;
                     document.removeEventListener('pointermove', onMove);
