@@ -19,17 +19,63 @@
             font-family: 'Share Tech Mono', 'Inter', monospace;
             letter-spacing: -0.025em;
         }
-        /* Strongly pronounced pulse animation for active next action */
-        @keyframes pulse-border-intense {
-            0%, 100% { border-color: rgba(5, 150, 105, 1); box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.5), 0 4px 12px rgba(5, 150, 105, 0.25); }
-            50% { border-color: rgba(52, 211, 153, 1); box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.3), 0 2px 6px rgba(5, 150, 105, 0.15); }
+        /* タスクカードは白で統一し、点滅や強調表示は行わない */
+        #timelineItems .timeline-card {
+            background-color: #ffffff !important;
+            border: none !important;
+            box-shadow: none !important;
+            border-radius: 0 !important;
+            animation: none !important;
+            transform: none !important;
+            transition: none !important;
         }
-        .active-action {
-            animation: pulse-border-intense 1.5s infinite ease-in-out;
-            background-color: #d1fae5 !important;
-            transform: scale(1.01);
-            transition: transform 0.2s ease, background-color 0.2s ease;
+        /* 現在位置を示す縦ライン */
+        #timelineItems { position: relative; }
+        #timelineGuide {
+            position: absolute;
+            z-index: 5;
+            left: 27px;
+            width: 3px;
+            top: 0;
+            height: 100%;
+            background: rgba(100, 116, 139, .35);
+            border-radius: 99px;
+            pointer-events: none;
         }
+        #nowPosition {
+            position: absolute;
+            z-index: 10;
+            left: 28px;
+            top: 0;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            transition: top .35s ease;
+        }
+        #nowPosition .now-dot {
+            width: 23px;
+            height: 23px;
+            border: 3px solid white;
+            border-radius: 50%;
+            background: #ef4444;
+            box-shadow: 0 0 0 2px #ef4444, 0 2px 7px rgba(0,0,0,.2);
+            flex: 0 0 auto;
+        }
+        #nowPosition .now-label {
+            color: white;
+            background: #dc2626;
+            font-size: 10px;
+            font-weight: 900;
+            line-height: 1;
+            padding: 5px 7px;
+            border-radius: 6px;
+            white-space: nowrap;
+            box-shadow: 0 2px 5px rgba(0,0,0,.15);
+        }
+        #timelineItems .timeline-card { position: relative; z-index: 1; }
+        #timelineItems .timeline-card > div:first-child > div:first-child { position: relative; z-index: 2; }
     </style>
 </head>
 <body class="bg-slate-100 text-slate-900 h-screen overflow-hidden flex flex-col justify-between">
@@ -94,19 +140,24 @@
             </div>
         </section>
 
-        <section class="bg-white rounded-xl p-3 shadow-sm border border-slate-200 flex-1 flex flex-col justify-around my-1">
+        <section class="bg-white p-3 flex-1 flex flex-col justify-around my-1">
             <div class="flex items-center justify-between pb-1.5 border-b border-slate-200">
                 <span class="text-xs font-black text-slate-800 flex items-center">
                     <i class="fa-solid fa-list-check text-emerald-600 mr-1.5 text-sm"></i>おすすめタイムライン
                 </span>
-                <span id="displayStartTimeBadge" class="text-xs bg-emerald-100 text-emerald-900 font-black px-2.5 py-0.5 rounded-full border border-emerald-300">スタート --:--</span>
+                <span id="displayStartTimeBadge" class="text-xs bg-emerald-100 text-emerald-900 font-black px-2.5 py-0.5 rounded-full border border-slate-200">スタート --:--</span>
             </div>
 
             <!-- Timeline items with massively enlarged crisp fonts -->
-            <div class="space-y-2 py-1">
+            <div id="timelineItems" class="py-1 relative">
+                <div id="timelineGuide" aria-hidden="true"></div>
+                <div id="nowPosition" aria-label="現在位置">
+                    <span class="now-dot"></span>
+                    <span class="now-label">今ここ</span>
+                </div>
                 
                 <!-- Wake up -->
-                <div id="cardWake" class="flex items-center justify-between bg-amber-50/90 px-3 py-2 rounded-xl border-2 border-amber-200 shadow-sm transition-all duration-300">
+                <div id="cardWake" class="timeline-card flex items-center justify-between bg-white px-3 py-2">
                     <div class="flex items-center space-x-2.5">
                         <div class="w-8 h-8 rounded-full bg-amber-200 text-amber-800 flex items-center justify-center text-sm shrink-0 font-bold">
                             <i class="fa-solid fa-bed"></i>
@@ -120,7 +171,7 @@
                 </div>
 
                 <!-- Leave Home -->
-                <div id="cardLeaveHome" class="flex items-center justify-between bg-sky-50/90 px-3 py-2 rounded-xl border-2 border-sky-200 shadow-sm transition-all duration-300">
+                <div id="cardLeaveHome" class="timeline-card flex items-center justify-between bg-white px-3 py-2">
                     <div class="flex items-center space-x-2.5">
                         <div class="w-8 h-8 rounded-full bg-sky-200 text-sky-800 flex items-center justify-center text-sm shrink-0 font-bold">
                             <i class="fa-solid fa-house-chimney-user"></i>
@@ -134,7 +185,7 @@
                 </div>
 
                 <!-- Depart by Car -->
-                <div id="cardDepartCar" class="flex items-center justify-between bg-indigo-50/90 px-3 py-2 rounded-xl border-2 border-indigo-200 shadow-sm transition-all duration-300">
+                <div id="cardDepartCar" class="timeline-card flex items-center justify-between bg-white px-3 py-2">
                     <div class="flex items-center space-x-2.5">
                         <div class="w-8 h-8 rounded-full bg-indigo-200 text-indigo-800 flex items-center justify-center text-sm shrink-0 font-bold">
                             <i class="fa-solid fa-car-side"></i>
@@ -148,7 +199,7 @@
                 </div>
 
                 <!-- Arrival -->
-                <div id="cardArrival" class="flex items-center justify-between bg-emerald-50/90 px-3 py-2 rounded-xl border-2 border-emerald-300 shadow-sm transition-all duration-300">
+                <div id="cardArrival" class="timeline-card flex items-center justify-between bg-white px-3 py-2">
                     <div class="flex items-center space-x-2.5">
                         <div class="w-8 h-8 rounded-full bg-emerald-200 text-emerald-800 flex items-center justify-center text-sm shrink-0 font-bold">
                             <i class="fa-solid fa-golf-ball-tee"></i>
@@ -245,6 +296,8 @@
             document.getElementById('leaveHomeTime').textContent = leaveHomeStr;
             document.getElementById('wakeTime').textContent = wakeStr;
 
+            // 設定変更時にも現在位置を更新
+            updateNowPosition();
             if (isPrepMode) updateActiveHighlight();
         }
 
@@ -283,13 +336,77 @@
             const timeStr = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
             document.getElementById('liveCurrentTime').textContent = timeStr;
 
+            updateNowPosition();
             updateActiveHighlight();
         }
 
-        function clearHighlights() {
-            ['cardWake', 'cardLeaveHome', 'cardDepartCar', 'cardArrival'].forEach(id => {
-                document.getElementById(id).classList.remove('active-action');
+        // 現在時刻を、タスクカードとタスクカードの「間」に表示する
+        function updateNowPosition() {
+            const container = document.getElementById('timelineItems');
+            const marker = document.getElementById('nowPosition');
+            const guide = document.getElementById('timelineGuide');
+            if (!container || !marker || !guide) return;
+
+            const cards = [
+                document.getElementById('cardWake'),
+                document.getElementById('cardLeaveHome'),
+                document.getElementById('cardDepartCar'),
+                document.getElementById('cardArrival')
+            ];
+            const times = [
+                lastCalculated.wakeMins,
+                lastCalculated.leaveHomeMins,
+                lastCalculated.departCarMins,
+                lastCalculated.arrivalMins
+            ];
+
+            // タスク間の余白を時間差に比例させる（5分は小さく、40分は大きく）
+            cards.forEach((card, index) => {
+                if (index === 0) {
+                    card.style.marginTop = '0px';
+                } else {
+                    const minutes = Math.max(0, times[index] - times[index - 1]);
+                    const gapPx = Math.max(8, minutes * 1.5);
+                    card.style.marginTop = gapPx + 'px';
+                }
             });
+
+            const containerRect = container.getBoundingClientRect();
+            const rects = cards.map(card => {
+                const r = card.getBoundingClientRect();
+                return {
+                    top: r.top - containerRect.top,
+                    bottom: r.bottom - containerRect.top,
+                    center: r.top - containerRect.top + r.height / 2
+                };
+            });
+
+            guide.style.top = rects[0].center + 'px';
+            guide.style.height = Math.max(0, rects[3].center - rects[0].center) + 'px';
+
+            const now = new Date();
+            const nowMins = now.getHours() * 60 + now.getMinutes();
+            let y;
+
+            if (nowMins < times[0]) {
+                y = rects[0].top - 5;
+            } else if (nowMins >= times[times.length - 1]) {
+                y = rects[rects.length - 1].bottom + 5;
+            } else {
+                let i = 0;
+                while (i < times.length - 2 && nowMins >= times[i + 1]) i++;
+
+                const gapTop = rects[i].bottom;
+                const gapBottom = rects[i + 1].top;
+                const span = Math.max(1, times[i + 1] - times[i]);
+                const ratio = Math.max(0, Math.min(1, (nowMins - times[i]) / span));
+                y = gapTop + (gapBottom - gapTop) * ratio;
+            }
+
+            marker.style.top = y + 'px';
+        }
+
+        function clearHighlights() {
             document.getElementById('nextActionBadge').textContent = '待機中';
         }
 
@@ -299,9 +416,6 @@
 
             const { wakeMins, leaveHomeMins, departCarMins, arrivalMins } = lastCalculated;
 
-            ['cardWake', 'cardLeaveHome', 'cardDepartCar', 'cardArrival'].forEach(id => {
-                document.getElementById(id).classList.remove('active-action');
-            });
 
             let nextActionName = 'ゴルフ場到着以降';
             let activeId = 'cardArrival';
@@ -324,8 +438,8 @@
                 nextActionName = 'ゴルフ場到着・ラウンド前';
             }
 
-            document.getElementById(activeId).classList.add('active-action');
             document.getElementById('nextActionBadge').textContent = nextActionName;
+            updateNowPosition();
         }
 
         function copySchedule() {
@@ -374,6 +488,8 @@
         window.onload = function() {
             initSelectors();
             calculateSchedule();
+            requestAnimationFrame(updateNowPosition);
+            window.addEventListener('resize', updateNowPosition);
         };
     </script>
 </body>
