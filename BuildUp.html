@@ -135,8 +135,8 @@
                 </div>
             </div>
             <div class="text-right">
-                <span class="text-[10px] bg-emerald-700 text-emerald-200 px-2 py-0.5 rounded font-black block mb-0.5">NEXT ACTION</span>
-                <span id="nextActionBadge" class="text-xs font-black text-emerald-100">判定中...</span>
+                <span class="text-[10px] font-bold text-emerald-300 block leading-tight">次の予定まで</span>
+                <span id="timeToNextAction" class="time-display text-xl font-black text-amber-300 leading-none">--:--</span>
             </div>
         </section>
 
@@ -232,7 +232,7 @@
     <script>
         let isPrepMode = false;
         let liveTimer = null;
-        let lastCalculated = { wakeMins: 0, leaveHomeMins: 0, departCarMins: 0, arrivalMins: 0 };
+        let lastCalculated = { teeTotalMins: 0, wakeMins: 0, leaveHomeMins: 0, departCarMins: 0, arrivalMins: 0 };
 
         function initSelectors() {
             const hourSelect = document.getElementById('selectHour');
@@ -274,7 +274,7 @@
             const leaveHomeMins = departCarMins - 5;
             const wakeMins = leaveHomeMins - 40;
 
-            lastCalculated = { wakeMins, leaveHomeMins, departCarMins, arrivalMins };
+            lastCalculated = { teeTotalMins, wakeMins, leaveHomeMins, departCarMins, arrivalMins };
 
             function formatTime(totalMins) {
                 let m = totalMins % 1440;
@@ -298,7 +298,7 @@
 
             // 設定変更時にも現在位置を更新
             updateNowPosition();
-            if (isPrepMode) updateActiveHighlight();
+            if (isPrepMode) updateTimeToNextAction();
         }
 
         function toggleMode() {
@@ -323,7 +323,7 @@
                 btn.className = 'bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] font-black px-2.5 py-1 rounded-lg border border-emerald-600 transition flex items-center space-x-1 shrink-0 active:scale-95 shadow-sm';
                 
                 if (liveTimer) clearInterval(liveTimer);
-                clearHighlights();
+                clearCountdown();
             }
         }
 
@@ -337,7 +337,7 @@
             document.getElementById('liveCurrentTime').textContent = timeStr;
 
             updateNowPosition();
-            updateActiveHighlight();
+            updateTimeToNextAction();
         }
 
         // 現在時刻を、タスクカードとタスクカードの「間」に表示する
@@ -406,40 +406,44 @@
             marker.style.top = y + 'px';
         }
 
-        function clearHighlights() {
-            document.getElementById('nextActionBadge').textContent = '待機中';
+        function clearCountdown() {
+            const el = document.getElementById('timeToNextAction');
+            if (el) el.textContent = '--:--';
         }
 
-        function updateActiveHighlight() {
+        // 次のマイルストーン時刻までの残り時間を計算して表示
+        function updateTimeToNextAction() {
             const now = new Date();
-            const currentMins = now.getHours() * 60 + now.getMinutes();
+            const currentSecs = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+            const { teeTotalMins, wakeMins, leaveHomeMins, departCarMins, arrivalMins } = lastCalculated;
 
-            const { wakeMins, leaveHomeMins, departCarMins, arrivalMins } = lastCalculated;
+            const milestones = [
+                wakeMins * 60,
+                leaveHomeMins * 60,
+                departCarMins * 60,
+                arrivalMins * 60,
+                teeTotalMins * 60
+            ];
 
+            const el = document.getElementById('timeToNextAction');
+            if (!el) return;
 
-            let nextActionName = 'ゴルフ場到着以降';
-            let activeId = 'cardArrival';
+            const nextTargetSecs = milestones.find(target => target > currentSecs);
 
-            // Compare current time with schedule milestones
-            if (currentMins < wakeMins) {
-                activeId = 'cardWake';
-                nextActionName = 'まもなく起床時間';
-            } else if (currentMins >= wakeMins && currentMins < leaveHomeMins) {
-                activeId = 'cardWake';
-                nextActionName = '起床・身支度中';
-            } else if (currentMins >= leaveHomeMins && currentMins < departCarMins) {
-                activeId = 'cardLeaveHome';
-                nextActionName = '家を出て駐車場へ';
-            } else if (currentMins >= departCarMins && currentMins < arrivalMins) {
-                activeId = 'cardDepartCar';
-                nextActionName = '車で出発 (コンビニ込)';
+            if (nextTargetSecs !== undefined) {
+                const diff = nextTargetSecs - currentSecs;
+                const hrs = Math.floor(diff / 3600);
+                const mins = Math.floor((diff % 3600) / 60);
+                const secs = diff % 60;
+
+                if (hrs > 0) {
+                    el.textContent = `${hrs}時間${String(mins).padStart(2, '0')}分`;
+                } else {
+                    el.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+                }
             } else {
-                activeId = 'cardArrival';
-                nextActionName = 'ゴルフ場到着・ラウンド前';
+                el.textContent = 'スタート済';
             }
-
-            document.getElementById('nextActionBadge').textContent = nextActionName;
-            updateNowPosition();
         }
 
         function copySchedule() {
