@@ -3,6 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Build Up">
+    <link id="appleTouchIcon" rel="apple-touch-icon" sizes="180x180">
+    <link id="faviconIcon" rel="icon" type="image/png">
     <title>リバーサイドフェニックスGC 出発時間チェッカー</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -489,7 +494,134 @@
             }, 2000);
         }
 
+        // iPhoneホーム画面用アイコン(180x180)をCanvasで描画しワンソースで設定
+        function setupAppIcon() {
+            const size = 512;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+
+            // 背景グラデーション（エメラルドグリーン）
+            const bgGrad = ctx.createLinearGradient(0, 0, size, size);
+            bgGrad.addColorStop(0, '#34d399');
+            bgGrad.addColorStop(0.5, '#059669');
+            bgGrad.addColorStop(1, '#064e3b');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, size, size);
+
+            // 微細な光沢オーバーレイ
+            const glowGrad = ctx.createRadialGradient(size * 0.28, size * 0.22, 10, size * 0.3, size * 0.25, size * 0.75);
+            glowGrad.addColorStop(0, 'rgba(255, 255, 255, 0.25)');
+            glowGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            ctx.fillStyle = glowGrad;
+            ctx.fillRect(0, 0, size, size);
+
+            // ゴルフカップ（グリーン外枠）
+            ctx.save();
+            ctx.beginPath();
+            ctx.ellipse(268, 392, 118, 44, 0, 0, Math.PI * 2);
+            ctx.fillStyle = '#6ee7b7';
+            ctx.fill();
+
+            // カップ内側（白）
+            ctx.beginPath();
+            ctx.ellipse(268, 394, 96, 33, 0, 0, Math.PI * 2);
+            ctx.fillStyle = '#f8fafc';
+            ctx.fill();
+
+            // カップの穴（ダークグリーン）
+            ctx.beginPath();
+            ctx.ellipse(232, 395, 42, 17, 0, 0, Math.PI * 2);
+            ctx.fillStyle = '#064e3b';
+            ctx.fill();
+            ctx.restore();
+
+            // フラッグ（イエロー〜オレンジのグラデーション）
+            ctx.save();
+            const flagGrad = ctx.createLinearGradient(212, 92, 376, 170);
+            flagGrad.addColorStop(0, '#fbbf24');
+            flagGrad.addColorStop(1, '#f59e0b');
+            ctx.fillStyle = flagGrad;
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
+            ctx.shadowBlur = 12;
+            ctx.shadowOffsetY = 5;
+
+            ctx.beginPath();
+            ctx.moveTo(212, 90);
+            ctx.lineTo(378, 134);
+            ctx.lineTo(212, 184);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+
+            // フラッグ内の「RP」文字
+            ctx.save();
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 44px "Inter", "Noto Sans JP", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('RP', 228, 138);
+            ctx.restore();
+
+            // ポール（シルバーの立体表現）
+            ctx.save();
+            const poleGrad = ctx.createLinearGradient(196, 0, 214, 0);
+            poleGrad.addColorStop(0, '#cbd5e1');
+            poleGrad.addColorStop(0.45, '#ffffff');
+            poleGrad.addColorStop(1, '#64748b');
+            ctx.fillStyle = poleGrad;
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
+            ctx.shadowBlur = 8;
+            ctx.shadowOffsetX = 3;
+
+            const poleX = 197;
+            const poleY = 76;
+            const poleW = 16;
+            const poleH = 324;
+            const r = 8;
+            ctx.beginPath();
+            ctx.moveTo(poleX + r, poleY);
+            ctx.lineTo(poleX + poleW - r, poleY);
+            ctx.quadraticCurveTo(poleX + poleW, poleY, poleX + poleW, poleY + r);
+            ctx.lineTo(poleX + poleW, poleY + poleH - r);
+            ctx.quadraticCurveTo(poleX + poleW, poleY + poleH, poleX + poleW - r, poleY + poleH);
+            ctx.lineTo(poleX + r, poleY + poleH);
+            ctx.quadraticCurveTo(poleX, poleY + poleH, poleX, poleY + poleH - r);
+            ctx.lineTo(poleX, poleY + r);
+            ctx.quadraticCurveTo(poleX, poleY, poleX + r, poleY);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+
+            // 逆算・上昇を表す3段シェブロン矢印（Build Up）
+            const drawChevron = (y, alpha, lineWidth) => {
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(260, y + 18);
+                ctx.lineTo(286, y);
+                ctx.lineTo(312, y + 18);
+                ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
+                ctx.lineWidth = lineWidth;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.stroke();
+                ctx.restore();
+            };
+            drawChevron(224, 0.95, 11);
+            drawChevron(264, 0.65, 9);
+            drawChevron(302, 0.38, 7);
+
+            const dataUrl = canvas.toDataURL('image/png');
+            const appleIcon = document.getElementById('appleTouchIcon');
+            const favIcon = document.getElementById('faviconIcon');
+            if (appleIcon) appleIcon.href = dataUrl;
+            if (favIcon) favIcon.href = dataUrl;
+        }
+
         window.onload = function() {
+            setupAppIcon();
             initSelectors();
             calculateSchedule();
             requestAnimationFrame(updateNowPosition);
