@@ -7,9 +7,9 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Cook Stats">
     <title>Cook Stats</title>
-    <!-- iPhoneホーム画面用アイコン＆ファビコン（黄色基調のナイフ＆フォークSVGをワンソース埋め込み） -->
-    <link rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23FFF59D'/%3E%3Cstop offset='50%25' stop-color='%23FDD835'/%3E%3Cstop offset='100%25' stop-color='%23FBC02D'/%3E%3C/linearGradient%3E%3ClinearGradient id='gloss' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23FFFFFF' stop-opacity='0.65'/%3E%3Cstop offset='100%25' stop-color='%23FFFFFF' stop-opacity='0.05'/%3E%3C/linearGradient%3E%3ClinearGradient id='metal' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23FFFFFF'/%3E%3Cstop offset='60%25' stop-color='%23FFF9C4'/%3E%3Cstop offset='100%25' stop-color='%23F57F17'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' fill='url(%23bg)'/%3E%3Cpath d='M0 0 H180 V82 Q90 105 0 82 Z' fill='url(%23gloss)'/%3E%3Cg transform='translate(90, 82) rotate(-32) translate(-90, -82)'%3E%3Cg stroke='%238D6E00' stroke-width='3.5' stroke-linejoin='round' fill='url(%23metal)'%3E%3Cpath d='M58 26 V54 C58 63 65 68 69 70 V126 C69 131 77 131 77 126 V70 C81 68 88 63 88 54 V26 H83 V48 H78 V26 H73 V48 H68 V26 H63 V48 H58 Z'/%3E%3Cpath d='M104 26 C115 26 121 42 121 66 V74 H104 V26 Z'/%3E%3Cpath d='M104 77 H117 V126 C117 131 105 131 105 126 V95 C102 92 102 82 104 77 Z'/%3E%3C/g%3E%3C/g%3E%3Ctext x='90' y='158' font-family='-apple-system, BlinkMacSystemFont, sans-serif' font-size='21' font-weight='bold' fill='%234E342E' text-anchor='middle'%3ECook Stats%3C/text%3E%3C/svg%3E">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23FDD835'/%3E%3Cg transform='translate(90, 82) rotate(-32) translate(-90, -82)' fill='%23FFFFFF' stroke='%238D6E00' stroke-width='4'%3E%3Cpath d='M58 26 V54 C58 63 65 68 69 70 V126 C69 131 77 131 77 126 V70 C81 68 88 63 88 54 V26 H83 V48 H78 V26 H73 V48 H68 V26 H63 V48 H58 Z'/%3E%3Cpath d='M104 26 C115 26 121 42 121 66 V74 H104 V26 Z M104 77 H117 V126 C117 131 105 131 105 126 V95 C102 92 102 82 104 77 Z'/%3E%3C/g%3E%3C/svg%3E">
+    <!-- iPhoneホーム画面用アイコン＆ファビコン（JSで高解像度PNGを動的生成してセット） -->
+    <link id="appleTouchIcon" rel="apple-touch-icon" sizes="180x180" href="">
+    <link id="faviconIcon" rel="icon" type="image/png" href="">
     <style>
         :root {
             --primary-color: #2e7d32;
@@ -643,8 +643,94 @@
         }
 
         function init() {
+            generateAppIcons();
             initIndexedDB();
             updateLists();
+        }
+
+        // iPhoneホーム画面追加用の黄色いナイフ＆フォークPNGアイコンをCanvasで生成して適用
+        function generateAppIcons() {
+            try {
+                const size = 180;
+                const canvas = document.createElement('canvas');
+                canvas.width = size;
+                canvas.height = size;
+                const ctx = canvas.getContext('2d');
+
+                // 1. 黄色ベースのグラデーション背景
+                const bgGrad = ctx.createLinearGradient(0, 0, 0, size);
+                bgGrad.addColorStop(0, '#FFF59D');
+                bgGrad.addColorStop(0.5, '#FDD835');
+                bgGrad.addColorStop(1, '#FBC02D');
+                ctx.fillStyle = bgGrad;
+                ctx.fillRect(0, 0, size, size);
+
+                // 2. 上部の光沢（グロス）ハイライト
+                const glossGrad = ctx.createLinearGradient(0, 0, 0, 95);
+                glossGrad.addColorStop(0, 'rgba(255, 255, 255, 0.7)');
+                glossGrad.addColorStop(1, 'rgba(255, 255, 255, 0.05)');
+                ctx.fillStyle = glossGrad;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(size, 0);
+                ctx.lineTo(size, 82);
+                ctx.quadraticCurveTo(size / 2, 105, 0, 82);
+                ctx.closePath();
+                ctx.fill();
+
+                // 3. ナイフ＆フォークの描画（中央付近で少し傾ける）
+                ctx.save();
+                ctx.translate(90, 78);
+                ctx.rotate((-32 * Math.PI) / 180);
+                ctx.translate(-90, -78);
+
+                // 金属・ゴールド調グラデーションと縁取り
+                const metalGrad = ctx.createLinearGradient(55, 25, 125, 130);
+                metalGrad.addColorStop(0, '#FFFFFF');
+                metalGrad.addColorStop(0.6, '#FFF9C4');
+                metalGrad.addColorStop(1, '#F57F17');
+
+                ctx.fillStyle = metalGrad;
+                ctx.strokeStyle = '#8D6E00';
+                ctx.lineWidth = 3.5;
+                ctx.lineJoin = 'round';
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
+                ctx.shadowBlur = 4;
+                ctx.shadowOffsetY = 2;
+
+                // フォーク（左側）
+                const forkPath = new Path2D('M58 24 V52 C58 61 65 66 69 68 V124 C69 129 77 129 77 124 V68 C81 66 88 61 88 52 V24 H83 V46 H78 V24 H73 V46 H68 V24 H63 V46 H58 Z');
+                ctx.fill(forkPath);
+                ctx.stroke(forkPath);
+
+                // ナイフの刃（右上）
+                const bladePath = new Path2D('M104 24 C115 24 121 40 121 64 V72 H104 V24 Z');
+                ctx.fill(bladePath);
+                ctx.stroke(bladePath);
+
+                // ナイフの柄（右下）
+                const handlePath = new Path2D('M104 75 H117 V124 C117 129 105 129 105 124 V93 C102 90 102 80 104 75 Z');
+                ctx.fill(handlePath);
+                ctx.stroke(handlePath);
+
+                ctx.restore();
+
+                // 4. 下部テキスト「Cook Stats」
+                ctx.fillStyle = '#4E342E';
+                ctx.font = 'bold 21px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('Cook Stats', 90, 156);
+
+                // 5. PNG Data URLに変換してapple-touch-iconとfaviconに設定
+                const pngDataUrl = canvas.toDataURL('image/png');
+                const appleIconLink = document.getElementById('appleTouchIcon');
+                const favIconLink = document.getElementById('faviconIcon');
+                if (appleIconLink) appleIconLink.href = pngDataUrl;
+                if (favIconLink) favIconLink.href = pngDataUrl;
+            } catch (e) {
+                console.error('アイコン生成エラー:', e);
+            }
         }
 
         // タブ切り替え関数
