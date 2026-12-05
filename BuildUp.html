@@ -494,7 +494,7 @@
             }, 2000);
         }
 
-        // iPhoneホーム画面用アイコン(180x180)をCanvasで描画しワンソースで設定
+        // iPhoneホーム画面用アイコン(180x180)をCanvasで描画（Option 1: ゴルフ場へ続くワインディングロード）
         function setupAppIcon() {
             const size = 512;
             const canvas = document.createElement('canvas');
@@ -503,115 +503,158 @@
             const ctx = canvas.getContext('2d');
             if (!ctx) return;
 
-            // 背景グラデーション（エメラルドグリーン）
+            // 1. 背景グラデーション（エメラルドグリーンの芝生）
             const bgGrad = ctx.createLinearGradient(0, 0, size, size);
-            bgGrad.addColorStop(0, '#34d399');
-            bgGrad.addColorStop(0.5, '#059669');
+            bgGrad.addColorStop(0, '#10b981');
+            bgGrad.addColorStop(0.55, '#059669');
             bgGrad.addColorStop(1, '#064e3b');
             ctx.fillStyle = bgGrad;
             ctx.fillRect(0, 0, size, size);
 
-            // 微細な光沢オーバーレイ
-            const glowGrad = ctx.createRadialGradient(size * 0.28, size * 0.22, 10, size * 0.3, size * 0.25, size * 0.75);
-            glowGrad.addColorStop(0, 'rgba(255, 255, 255, 0.25)');
+            // 上部からの柔らかな光沢
+            const glowGrad = ctx.createRadialGradient(size * 0.45, size * 0.18, 20, size * 0.5, size * 0.25, size * 0.8);
+            glowGrad.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
             glowGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
             ctx.fillStyle = glowGrad;
             ctx.fillRect(0, 0, size, size);
 
-            // ゴルフカップ（グリーン外枠）
+            // 2. 奥のゴルフ場の丘（グリーン）
+            ctx.save();
+            const hillGrad = ctx.createLinearGradient(0, 145, 0, 240);
+            hillGrad.addColorStop(0, '#34d399');
+            hillGrad.addColorStop(1, '#047857');
+            ctx.fillStyle = hillGrad;
+            ctx.beginPath();
+            ctx.moveTo(60, 225);
+            ctx.quadraticCurveTo(256, 130, 452, 225);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+
+            // 3. 手前から奥へ伸びるS字ワインディングロード
+            // 道路の外枠（白線・縁石）
             ctx.save();
             ctx.beginPath();
-            ctx.ellipse(268, 392, 118, 44, 0, 0, Math.PI * 2);
-            ctx.fillStyle = '#6ee7b7';
+            ctx.moveTo(68, 520);
+            ctx.bezierCurveTo(380, 440, 60, 345, 248, 212);
+            ctx.lineTo(272, 212);
+            ctx.bezierCurveTo(185, 340, 495, 435, 348, 520);
+            ctx.closePath();
+            ctx.fillStyle = '#e2e8f0';
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+            ctx.shadowBlur = 14;
+            ctx.shadowOffsetY = 6;
             ctx.fill();
+            ctx.restore();
 
-            // カップ内側（白）
+            // 道路のアスファルト本体
+            ctx.save();
+            const roadGrad = ctx.createLinearGradient(0, 210, 0, 512);
+            roadGrad.addColorStop(0, '#475569');
+            roadGrad.addColorStop(0.5, '#334155');
+            roadGrad.addColorStop(1, '#1e293b');
+            ctx.fillStyle = roadGrad;
             ctx.beginPath();
-            ctx.ellipse(268, 394, 96, 33, 0, 0, Math.PI * 2);
-            ctx.fillStyle = '#f8fafc';
+            ctx.moveTo(84, 520);
+            ctx.bezierCurveTo(395, 442, 74, 346, 251, 212);
+            ctx.lineTo(269, 212);
+            ctx.bezierCurveTo(174, 340, 478, 436, 332, 520);
+            ctx.closePath();
             ctx.fill();
+            ctx.restore();
 
-            // カップの穴（ダークグリーン）
+            // 4. 道路中央の白い破線（センターライン）
+            const dashes = [
+                { p0: [208, 505], p1: [242, 475], w: 9 },
+                { p0: [272, 445], p1: [286, 415], w: 8 },
+                { p0: [276, 385], p1: [252, 358], w: 7 },
+                { p0: [224, 332], p1: [208, 306], w: 6 },
+                { p0: [204, 282], p1: [215, 260], w: 5 },
+                { p0: [230, 242], p1: [246, 224], w: 3.5 }
+            ];
+            ctx.save();
+            ctx.strokeStyle = '#f8fafc';
+            ctx.lineCap = 'round';
+            dashes.forEach(d => {
+                ctx.beginPath();
+                ctx.moveTo(d.p0[0], d.p0[1]);
+                ctx.lineTo(d.p1[0], d.p1[1]);
+                ctx.lineWidth = d.w;
+                ctx.stroke();
+            });
+            ctx.restore();
+
+            // 5. 道路を走る車のシルエット（ミニマルなシルバーカー）
+            ctx.save();
+            ctx.translate(316, 405);
+            ctx.rotate(-0.42);
+            // 車体の影
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
             ctx.beginPath();
-            ctx.ellipse(232, 395, 42, 17, 0, 0, Math.PI * 2);
+            ctx.ellipse(2, 6, 24, 13, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // 車体ボディ
+            ctx.fillStyle = '#f1f5f9';
+            ctx.beginPath();
+            ctx.roundRect(-22, -11, 44, 22, 8);
+            ctx.fill();
+            // フロントガラス・ルーフ
+            ctx.fillStyle = '#334155';
+            ctx.beginPath();
+            ctx.roundRect(-8, -8, 22, 16, 5);
+            ctx.fill();
+            // テールランプ（赤のアクセント）
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(-22, -8, 3, 5);
+            ctx.fillRect(-22, 3, 3, 5);
+            ctx.restore();
+
+            // 6. ゴール地点のカップ穴
+            ctx.save();
+            ctx.beginPath();
+            ctx.ellipse(260, 198, 22, 8, 0, 0, Math.PI * 2);
             ctx.fillStyle = '#064e3b';
             ctx.fill();
             ctx.restore();
 
-            // フラッグ（イエロー〜オレンジのグラデーション）
+            // 7. ゴルフフラッグのポール
             ctx.save();
-            const flagGrad = ctx.createLinearGradient(212, 92, 376, 170);
-            flagGrad.addColorStop(0, '#fbbf24');
-            flagGrad.addColorStop(1, '#f59e0b');
-            ctx.fillStyle = flagGrad;
-            ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
-            ctx.shadowBlur = 12;
-            ctx.shadowOffsetY = 5;
-
-            ctx.beginPath();
-            ctx.moveTo(212, 90);
-            ctx.lineTo(378, 134);
-            ctx.lineTo(212, 184);
-            ctx.closePath();
-            ctx.fill();
-            ctx.restore();
-
-            // フラッグ内の「RP」文字
-            ctx.save();
-            ctx.fillStyle = '#ffffff';
-            ctx.font = '900 44px "Inter", "Noto Sans JP", sans-serif';
-            ctx.textAlign = 'left';
-            ctx.textBaseline = 'middle';
-            ctx.fillText('RP', 228, 138);
-            ctx.restore();
-
-            // ポール（シルバーの立体表現）
-            ctx.save();
-            const poleGrad = ctx.createLinearGradient(196, 0, 214, 0);
+            const poleGrad = ctx.createLinearGradient(255, 0, 265, 0);
             poleGrad.addColorStop(0, '#cbd5e1');
-            poleGrad.addColorStop(0.45, '#ffffff');
+            poleGrad.addColorStop(0.5, '#ffffff');
             poleGrad.addColorStop(1, '#64748b');
             ctx.fillStyle = poleGrad;
-            ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
-            ctx.shadowBlur = 8;
-            ctx.shadowOffsetX = 3;
-
-            const poleX = 197;
-            const poleY = 76;
-            const poleW = 16;
-            const poleH = 324;
-            const r = 8;
             ctx.beginPath();
-            ctx.moveTo(poleX + r, poleY);
-            ctx.lineTo(poleX + poleW - r, poleY);
-            ctx.quadraticCurveTo(poleX + poleW, poleY, poleX + poleW, poleY + r);
-            ctx.lineTo(poleX + poleW, poleY + poleH - r);
-            ctx.quadraticCurveTo(poleX + poleW, poleY + poleH, poleX + poleW - r, poleY + poleH);
-            ctx.lineTo(poleX + r, poleY + poleH);
-            ctx.quadraticCurveTo(poleX, poleY + poleH, poleX, poleY + poleH - r);
-            ctx.lineTo(poleX, poleY + r);
-            ctx.quadraticCurveTo(poleX, poleY, poleX + r, poleY);
-            ctx.closePath();
+            ctx.roundRect(256, 72, 8, 128, 4);
             ctx.fill();
             ctx.restore();
 
-            // 逆算・上昇を表す3段シェブロン矢印（Build Up）
-            const drawChevron = (y, alpha, lineWidth) => {
-                ctx.save();
-                ctx.beginPath();
-                ctx.moveTo(260, y + 18);
-                ctx.lineTo(286, y);
-                ctx.lineTo(312, y + 18);
-                ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
-                ctx.lineWidth = lineWidth;
-                ctx.lineCap = 'round';
-                ctx.lineJoin = 'round';
-                ctx.stroke();
-                ctx.restore();
-            };
-            drawChevron(224, 0.95, 11);
-            drawChevron(264, 0.65, 9);
-            drawChevron(302, 0.38, 7);
+            // 8. 黄色いフラッグと「RP」ロゴ
+            ctx.save();
+            const flagGrad = ctx.createLinearGradient(264, 74, 376, 134);
+            flagGrad.addColorStop(0, '#fde047');
+            flagGrad.addColorStop(0.5, '#facc15');
+            flagGrad.addColorStop(1, '#eab308');
+            ctx.fillStyle = flagGrad;
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
+            ctx.shadowBlur = 10;
+            ctx.shadowOffsetY = 4;
+
+            ctx.beginPath();
+            ctx.moveTo(264, 74);
+            ctx.quadraticCurveTo(320, 88, 378, 106);
+            ctx.quadraticCurveTo(320, 124, 264, 140);
+            ctx.closePath();
+            ctx.fill();
+
+            // フラッグ内の「RP」文字
+            ctx.shadowColor = 'transparent';
+            ctx.fillStyle = '#064e3b';
+            ctx.font = '900 32px "Inter", "Noto Sans JP", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('RP', 274, 108);
+            ctx.restore();
 
             const dataUrl = canvas.toDataURL('image/png');
             const appleIcon = document.getElementById('appleTouchIcon');
