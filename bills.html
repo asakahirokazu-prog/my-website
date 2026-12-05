@@ -3,350 +3,672 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>ゴルフ相乗りカンタン精算ツール</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Build Up">
+    <link id="appleTouchIcon" rel="apple-touch-icon" sizes="180x180">
+    <link id="faviconIcon" rel="icon" type="image/png">
+    <title>リバーサイドフェニックスGC 出発時間チェッカー</title>
+    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        golf: {
-                            50: '#f0fdf4',
-                            100: '#dcfce7',
-                            500: '#22c55e',
-                            600: '#16a34a',
-                            700: '#15803d',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
+    <!-- Google Fonts Inter & Noto Sans JP -->
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Inter:wght@700;900&family=Noto+Sans+JP:wght@700;900&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap');
         body {
-            font-family: 'Noto Sans JP', 'Plus Jakarta Sans', sans-serif;
+            font-family: 'Noto Sans JP', sans-serif;
             touch-action: manipulation;
-            -webkit-tap-highlight-color: transparent;
         }
-        input[type="number"]::-webkit-inner-spin-button,
-        input[type="number"]::-webkit-outer-spin-button {
-            -webkit-appearance: none;
-            margin: 0;
+        .time-display {
+            font-family: 'Share Tech Mono', 'Inter', monospace;
+            letter-spacing: -0.025em;
         }
+        /* タスクカードは白で統一し、点滅や強調表示は行わない */
+        #timelineItems .timeline-card {
+            background-color: #ffffff !important;
+            border: none !important;
+            box-shadow: none !important;
+            border-radius: 0 !important;
+            animation: none !important;
+            transform: none !important;
+            transition: none !important;
+        }
+        /* 現在位置を示す縦ライン */
+        #timelineItems { position: relative; }
+        #timelineGuide {
+            position: absolute;
+            z-index: 5;
+            left: 27px;
+            width: 3px;
+            top: 0;
+            height: 100%;
+            background: rgba(100, 116, 139, .35);
+            border-radius: 99px;
+            pointer-events: none;
+        }
+        #nowPosition {
+            position: absolute;
+            z-index: 10;
+            left: 28px;
+            top: 0;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            transition: top .35s ease;
+        }
+        #nowPosition .now-dot {
+            width: 23px;
+            height: 23px;
+            border: 3px solid white;
+            border-radius: 50%;
+            background: #ef4444;
+            box-shadow: 0 0 0 2px #ef4444, 0 2px 7px rgba(0,0,0,.2);
+            flex: 0 0 auto;
+        }
+        #nowPosition .now-label {
+            color: white;
+            background: #dc2626;
+            font-size: 10px;
+            font-weight: 900;
+            line-height: 1;
+            padding: 5px 7px;
+            border-radius: 6px;
+            white-space: nowrap;
+            box-shadow: 0 2px 5px rgba(0,0,0,.15);
+        }
+        #timelineItems .timeline-card { position: relative; z-index: 1; }
+        #timelineItems .timeline-card > div:first-child > div:first-child { position: relative; z-index: 2; }
     </style>
 </head>
-<body class="bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 min-h-screen text-slate-100 flex flex-col justify-between p-3 sm:p-6">
+<body class="bg-slate-100 text-slate-900 h-screen overflow-hidden flex flex-col justify-between">
 
-    <div class="max-w-md w-full mx-auto pt-2 pb-2">
-        <header class="text-center mb-4">
-            <div class="inline-flex items-center justify-center bg-emerald-500/10 text-emerald-400 p-2.5 rounded-2xl mb-1.5 border border-emerald-500/20 shadow-inner">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                </svg>
-            </div>
-            <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white flex items-center justify-center gap-2">
-                <span>⛳</span> ゴルフ相乗り精算
-            </h1>
-            <p class="text-[11px] sm:text-xs text-slate-400 mt-1">ガソリン・高速代を全員でスマート均等割</p>
-        </header>
+    <header class="bg-emerald-800 text-white shadow-md shrink-0">
+        <div class="max-w-md mx-auto px-4 py-2 flex items-center justify-between">
+            <h1 class="font-black text-xs tracking-tight truncate">Build Up（リバーサイドフェニックスGC）</h1>
+            <button onclick="toggleMode()" id="modeToggleButton" class="bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] font-black px-2.5 py-1 rounded-lg border border-emerald-600 transition flex items-center space-x-1 shrink-0 active:scale-95 shadow-sm">
+                <i class="fa-solid fa-stopwatch text-emerald-300"></i>
+                <span id="modeToggleText">支度モード</span>
+            </button>
+        </div>
+    </header>
 
-        <main class="bg-slate-800/80 backdrop-blur-md rounded-3xl p-4 sm:p-6 shadow-2xl border border-slate-700/60">
-            
-            <div class="mb-4">
-                <div class="flex items-center justify-between mb-2">
-                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">人数クイック選択</label>
-                </div>
-                <div class="grid grid-cols-4 gap-2">
-                    <button type="button" onclick="setPeople(2)" class="preset-btn py-2.5 text-sm font-medium bg-slate-700 hover:bg-emerald-600 rounded-xl transition border border-slate-600 text-slate-200 active:scale-95" data-val="2">2人</button>
-                    <button type="button" onclick="setPeople(3)" class="preset-btn py-2.5 text-sm font-medium bg-emerald-600 text-white rounded-xl transition border border-emerald-500 shadow-sm active:scale-95" data-val="3">3人</button>
-                    <button type="button" onclick="setPeople(4)" class="preset-btn py-2.5 text-sm font-medium bg-slate-700 hover:bg-emerald-600 rounded-xl transition border border-slate-600 text-slate-200 active:scale-95" data-val="4">4人</button>
-                    <button type="button" onclick="setPeople(5)" class="preset-btn py-2.5 text-sm font-medium bg-slate-700 hover:bg-emerald-600 rounded-xl transition border border-slate-600 text-slate-200 active:scale-95" data-val="5">5人</button>
-                </div>
+    <main class="flex-1 max-w-md w-full mx-auto p-3 flex flex-col justify-between overflow-hidden">
+        
+        <section id="settingsSection" class="bg-white rounded-xl p-3 shadow-sm border border-slate-200 shrink-0 transition-all duration-300">
+            <div class="flex items-center justify-between mb-2">
+                <h2 class="text-xs font-black text-slate-800 flex items-center">
+                    <i class="fa-regular fa-clock text-emerald-600 mr-1.5 text-sm"></i>スタート時間を選択
+                </h2>
+                <span class="text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">身支度 40分</span>
             </div>
 
-            <div class="space-y-3.5">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-300 mb-1 flex justify-between">
-                        <span>合計人数（運転手含む）</span>
-                        <span class="text-emerald-400 font-bold"><span id="peopleDisplay">3</span> 名</span>
-                    </label>
-                    <div class="flex items-center bg-slate-900/80 border border-slate-700 rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-emerald-500 transition">
-                        <button type="button" onclick="adjustValue('totalPeople', -1, 1, 15)" class="px-4 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-lg active:bg-slate-600 transition border-r border-slate-700">-</button>
-                        <input type="number" id="totalPeople" value="3" min="1" max="15" oninput="updatePeoplePreset(); calculate();" 
-                            class="w-full bg-transparent text-center text-white text-base font-semibold focus:outline-none py-3">
-                        <button type="button" onclick="adjustValue('totalPeople', 1, 1, 15)" class="px-4 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-lg active:bg-slate-600 transition border-l border-slate-700">+</button>
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-slate-300 mb-1">片道距離 (km)</label>
-                    <div class="flex items-center bg-slate-900/80 border border-slate-700 rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-emerald-500 transition">
-                        <button type="button" onclick="adjustValue('oneWayDistance', -5, 1, 500)" class="px-4 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-lg active:bg-slate-600 transition border-r border-slate-700">-5</button>
-                        <input type="number" id="oneWayDistance" value="120" step="1" oninput="calculate()" 
-                            class="w-full bg-transparent text-center text-white text-base font-semibold focus:outline-none py-3">
-                        <button type="button" onclick="adjustValue('oneWayDistance', 5, 1, 500)" class="px-4 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-lg active:bg-slate-600 transition border-l border-slate-700">+5</button>
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-slate-300 mb-1">燃費 (km/L)</label>
-                    <div class="flex items-center bg-slate-900/80 border border-slate-700 rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-emerald-500 transition">
-                        <button type="button" onclick="adjustValue('fuelEfficiency', -0.5, 1, 50)" class="px-4 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-lg active:bg-slate-600 transition border-r border-slate-700">-</button>
-                        <input type="number" id="fuelEfficiency" value="10" step="0.5" oninput="calculate()" 
-                            class="w-full bg-transparent text-center text-white text-base font-semibold focus:outline-none py-3">
-                        <button type="button" onclick="adjustValue('fuelEfficiency', 0.5, 1, 50)" class="px-4 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-lg active:bg-slate-600 transition border-l border-slate-700">+</button>
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-slate-300 mb-1">ガソリン単価 (円/L)</label>
-                    <div class="flex items-center bg-slate-900/80 border border-slate-700 rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-emerald-500 transition">
-                        <button type="button" onclick="adjustValue('gasPrice', -1, 100, 300)" class="px-4 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-lg active:bg-slate-600 transition border-r border-slate-700">-1</button>
-                        <input type="number" id="gasPrice" value="150" step="1" oninput="calculate()" 
-                            class="w-full bg-transparent text-center text-white text-base font-semibold focus:outline-none py-3">
-                        <button type="button" onclick="adjustValue('gasPrice', 1, 100, 300)" class="px-4 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-lg active:bg-slate-600 transition border-l border-slate-700">+1</button>
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-slate-300 mb-1">高速代 往復合計 (円)</label>
-                    <div class="flex items-center bg-slate-900/80 border border-slate-700 rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-emerald-500 transition">
-                        <button type="button" onclick="adjustValue('tollFee', -500, 0, 20000)" class="px-4 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs active:bg-slate-600 transition border-r border-slate-700">-500</button>
-                        <input type="number" id="tollFee" value="3000" step="100" oninput="calculate()" 
-                            class="w-full bg-transparent text-center text-white text-base font-semibold focus:outline-none py-3">
-                        <button type="button" onclick="adjustValue('tollFee', 500, 0, 20000)" class="px-4 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs active:bg-slate-600 transition border-l border-slate-700">+500</button>
-                    </div>
-                </div>
+            <!-- Quick preset buttons -->
+            <div class="grid grid-cols-4 gap-2 mb-2">
+                <button onclick="setStartTime('07:00')" class="bg-slate-100 hover:bg-emerald-100 text-slate-900 font-black py-1.5 rounded-lg text-xs border border-slate-300 transition shadow-sm active:scale-95">07:00</button>
+                <button onclick="setStartTime('07:30')" class="bg-slate-100 hover:bg-emerald-100 text-slate-900 font-black py-1.5 rounded-lg text-xs border border-slate-300 transition shadow-sm active:scale-95">07:30</button>
+                <button onclick="setStartTime('08:00')" class="bg-slate-100 hover:bg-emerald-100 text-slate-900 font-black py-1.5 rounded-lg text-xs border border-slate-300 transition shadow-sm active:scale-95">08:00</button>
+                <button onclick="setStartTime('08:30')" class="bg-slate-100 hover:bg-emerald-100 text-slate-900 font-black py-1.5 rounded-lg text-xs border border-slate-300 transition shadow-sm active:scale-95">08:30</button>
             </div>
 
-            <div id="resultBox" class="mt-5 bg-gradient-to-br from-emerald-950/80 to-slate-900 border border-emerald-500/40 rounded-2xl p-4 sm:p-5 shadow-inner">
-                <div class="flex items-center justify-between mb-3 border-b border-emerald-500/20 pb-2.5">
-                    <h3 class="font-bold text-emerald-400 flex items-center gap-1.5 text-xs uppercase tracking-wide">
-                        <span>📊</span> 精算結果
-                    </h3>
-                    <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5 rounded-full font-medium border border-emerald-500/30">全員均等割</span>
+            <!-- Selectors -->
+            <div class="flex items-center space-x-2">
+                <div class="flex-1">
+                    <select id="selectHour" onchange="calculateSchedule()" class="w-full bg-slate-50 border-2 border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-black text-slate-900 focus:outline-none focus:border-emerald-600">
+                        <!-- Populated by JS -->
+                    </select>
                 </div>
-
-                <div class="space-y-1.5 mb-3.5 text-xs sm:text-sm">
-                    <div class="flex justify-between text-slate-300">
-                        <span>往復距離:</span>
-                        <span class="font-semibold text-white" id="resRoundDistance">240 km</span>
-                    </div>
-                    <div class="flex justify-between text-slate-300">
-                        <span>ガソリン消費・金額:</span>
-                        <span class="font-semibold text-white" id="resGasAmount">24.0 L (￥3,600)</span>
-                    </div>
-                    <div class="flex justify-between text-slate-300">
-                        <span>総費用（ガソリン＋高速）:</span>
-                        <span class="font-semibold text-emerald-300" id="resTotalCost">￥6,600</span>
-                    </div>
-                </div>
-
-                <div class="bg-emerald-900/40 border border-emerald-500/30 rounded-xl p-3.5 text-center">
-                    <div class="text-xs text-emerald-300 mb-1 font-medium" id="resLabelTarget">全員（3人）での1人あたり負担額</div>
-                    <div class="text-3xl font-extrabold text-white tracking-tight" id="resPerPerson">￥2,200 <span class="text-xs font-normal text-emerald-300">/人</span></div>
-                    <div class="text-[10px] text-slate-300 mt-1">（運転手も含めて均等割）</div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-2 mt-4">
-                    <button onclick="copyResult()" class="flex items-center justify-center gap-1.5 py-3.5 px-3 bg-emerald-600 hover:bg-emerald-500 border border-emerald-500 rounded-xl text-xs font-bold transition text-white shadow-lg active:scale-95">
-                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
-                        <span>LINE用コピー</span>
-                    </button>
-                    <button onclick="resetForm()" class="flex items-center justify-center gap-1.5 py-3.5 px-3 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-xl text-xs font-bold transition text-slate-400 hover:text-white active:scale-95">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
-                        <span>リセット</span>
-                    </button>
-                </div>
-
-                <div class="mt-3 pt-3 border-t border-emerald-500/20 text-center">
-                    <button type="button" onclick="saveAsDefault()" class="w-full py-2.5 px-3 bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-300 text-xs font-medium rounded-xl border border-emerald-500/30 transition flex items-center justify-center gap-1.5 active:scale-95">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                        <span>現在の設定をデフォルトとして保存する</span>
-                    </button>
+                <div class="text-sm font-black text-slate-400">:</div>
+                <div class="flex-1">
+                    <select id="selectMinute" onchange="calculateSchedule()" class="w-full bg-slate-50 border-2 border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-black text-slate-900 focus:outline-none focus:border-emerald-600">
+                        <!-- Populated by JS -->
+                    </select>
                 </div>
             </div>
+        </section>
 
-        </main>
+        <section id="liveClockSection" class="hidden bg-emerald-900 text-white rounded-xl p-3 shadow-md shrink-0 flex items-center justify-between border-2 border-emerald-500">
+            <div class="flex items-center space-x-2.5">
+                <div class="w-9 h-9 rounded-full bg-emerald-800 text-emerald-300 flex items-center justify-center text-base shrink-0 border border-emerald-600">
+                    <i class="fa-solid fa-satellite-dish animate-pulse"></i>
+                </div>
+                <div>
+                    <div class="text-[10px] font-bold text-emerald-300 uppercase tracking-wider">現在時刻 (支度モード)</div>
+                    <div id="liveCurrentTime" class="time-display text-xl font-black text-white leading-none">--:--:--</div>
+                </div>
+            </div>
+            <div class="text-right">
+                <span class="text-[10px] font-bold text-emerald-300 block leading-tight">次の予定まで</span>
+                <span id="timeToNextAction" class="time-display text-xl font-black text-amber-300 leading-none">--:--</span>
+            </div>
+        </section>
 
-        <footer class="text-center mt-5 text-[11px] text-slate-500">
-            Golf Carpool Settlement Tool &copy; 2026
-        </footer>
-    </div>
+        <section class="bg-white p-3 flex-1 flex flex-col justify-around my-1">
+            <div class="flex items-center justify-between pb-1.5 border-b border-slate-200">
+                <span class="text-xs font-black text-slate-800 flex items-center">
+                    <i class="fa-solid fa-list-check text-emerald-600 mr-1.5 text-sm"></i>おすすめタイムライン
+                </span>
+                <span id="displayStartTimeBadge" class="text-xs bg-emerald-100 text-emerald-900 font-black px-2.5 py-0.5 rounded-full border border-slate-200">スタート --:--</span>
+            </div>
 
-    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 border border-emerald-500 text-white px-4 py-2.5 rounded-full shadow-2xl text-xs font-semibold opacity-0 pointer-events-none transition-opacity duration-300 flex items-center gap-2 z-50">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span id="toastMsg">LINE用にコピーしました！</span>
-    </div>
+            <!-- Timeline items with massively enlarged crisp fonts -->
+            <div id="timelineItems" class="py-1 relative">
+                <div id="timelineGuide" aria-hidden="true"></div>
+                <div id="nowPosition" aria-label="現在位置">
+                    <span class="now-dot"></span>
+                    <span class="now-label">今ここ</span>
+                </div>
+                
+                <!-- Wake up -->
+                <div id="cardWake" class="timeline-card flex items-center justify-between bg-white px-3 py-2">
+                    <div class="flex items-center space-x-2.5">
+                        <div class="w-8 h-8 rounded-full bg-amber-200 text-amber-800 flex items-center justify-center text-sm shrink-0 font-bold">
+                            <i class="fa-solid fa-bed"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs font-black text-amber-950 leading-tight">起床時間</div>
+                            <div class="text-[10px] font-bold text-amber-800">身支度 40分</div>
+                        </div>
+                    </div>
+                    <span id="wakeTime" class="time-display text-2xl font-black text-amber-950 tracking-wider">--:--</span>
+                </div>
+
+                <!-- Leave Home -->
+                <div id="cardLeaveHome" class="timeline-card flex items-center justify-between bg-white px-3 py-2">
+                    <div class="flex items-center space-x-2.5">
+                        <div class="w-8 h-8 rounded-full bg-sky-200 text-sky-800 flex items-center justify-center text-sm shrink-0 font-bold">
+                            <i class="fa-solid fa-house-chimney-user"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs font-black text-sky-950 leading-tight">家を出る時間</div>
+                            <div class="text-[10px] font-bold text-sky-800">徒歩で駐車場へ (5分)</div>
+                        </div>
+                    </div>
+                    <span id="leaveHomeTime" class="time-display text-2xl font-black text-sky-950 tracking-wider">--:--</span>
+                </div>
+
+                <!-- Depart by Car -->
+                <div id="cardDepartCar" class="timeline-card flex items-center justify-between bg-white px-3 py-2">
+                    <div class="flex items-center space-x-2.5">
+                        <div class="w-8 h-8 rounded-full bg-indigo-200 text-indigo-800 flex items-center justify-center text-sm shrink-0 font-bold">
+                            <i class="fa-solid fa-car-side"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs font-black text-indigo-950 leading-tight">車で出発 (駐車場)</div>
+                            <div class="text-[10px] font-bold text-indigo-800">ゴルフ場30分 ＋ コンビニ10分</div>
+                        </div>
+                    </div>
+                    <span id="departCarTime" class="time-display text-2xl font-black text-indigo-950 tracking-wider">--:--</span>
+                </div>
+
+                <!-- Arrival -->
+                <div id="cardArrival" class="timeline-card flex items-center justify-between bg-white px-3 py-2">
+                    <div class="flex items-center space-x-2.5">
+                        <div class="w-8 h-8 rounded-full bg-emerald-200 text-emerald-800 flex items-center justify-center text-sm shrink-0 font-bold">
+                            <i class="fa-solid fa-golf-ball-tee"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs font-black text-emerald-950 leading-tight">ゴルフ場到着</div>
+                            <div class="text-[10px] font-bold text-emerald-800">スタート40分前</div>
+                        </div>
+                    </div>
+                    <span id="arrivalTime" class="time-display text-2xl font-black text-emerald-950 tracking-wider">--:--</span>
+                </div>
+
+            </div>
+        </section>
+
+        <section class="shrink-0 pt-1">
+            <button onclick="copySchedule()" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-black py-2.5 px-4 rounded-xl text-sm flex items-center justify-center space-x-2 transition shadow active:scale-95">
+                <i class="fa-regular fa-copy text-base"></i>
+                <span>スケジュールをコピーする</span>
+            </button>
+        </section>
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 py-1.5 text-center shrink-0">
+        <p class="text-[10px] font-bold text-slate-500">
+            リバーサイドフェニックスゴルフクラブ 逆算アシスタント
+        </p>
+    </footer>
 
     <script>
-        const DEFAULT_VALUES = {
-            totalPeople: 3,
-            oneWayDistance: 120,
-            fuelEfficiency: 10,
-            gasPrice: 150,
-            tollFee: 3000
-        };
+        let isPrepMode = false;
+        let liveTimer = null;
+        let lastCalculated = { teeTotalMins: 0, wakeMins: 0, leaveHomeMins: 0, departCarMins: 0, arrivalMins: 0 };
 
-        function setPeople(num) {
-            document.getElementById('totalPeople').value = num;
-            updatePeoplePreset();
-            calculate();
-        }
-
-        function adjustValue(id, amount, min, max) {
-            const el = document.getElementById(id);
-            let val = parseFloat(el.value) || 0;
-            val += amount;
-            if (min !== undefined && val < min) val = min;
-            if (max !== undefined && val > max) val = max;
-            el.value = val;
-            if (id === 'totalPeople') {
-                updatePeoplePreset();
+        function initSelectors() {
+            const hourSelect = document.getElementById('selectHour');
+            for (let h = 5; h <= 17; h++) {
+                const hourStr = String(h).padStart(2, '0');
+                const opt = document.createElement('option');
+                opt.value = hourStr;
+                opt.textContent = hourStr + '時';
+                if (h === 7) opt.selected = true;
+                hourSelect.appendChild(opt);
             }
-            calculate();
+
+            const minuteSelect = document.getElementById('selectMinute');
+            minuteSelect.innerHTML = '';
+            for (let m = 0; m < 60; m += 6) {
+                const minStr = String(m).padStart(2, '0');
+                const opt = document.createElement('option');
+                opt.value = minStr;
+                opt.textContent = minStr + '分';
+                if (m === 0) opt.selected = true;
+                minuteSelect.appendChild(opt);
+            }
         }
 
-        function updatePeoplePreset() {
-            const val = parseInt(document.getElementById('totalPeople').value) || 3;
-            document.getElementById('peopleDisplay').innerText = val;
+        function setStartTime(timeStr) {
+            const parts = timeStr.split(':');
+            document.getElementById('selectHour').value = parts[0];
+            document.getElementById('selectMinute').value = parts[1];
+            calculateSchedule();
+        }
+
+        function calculateSchedule() {
+            const hour = parseInt(document.getElementById('selectHour').value, 10);
+            const minute = parseInt(document.getElementById('selectMinute').value, 10);
+
+            const teeTotalMins = hour * 60 + minute;
+            const arrivalMins = teeTotalMins - 40;
+            const departCarMins = arrivalMins - 40;
+            const leaveHomeMins = departCarMins - 5;
+            const wakeMins = leaveHomeMins - 40;
+
+            lastCalculated = { teeTotalMins, wakeMins, leaveHomeMins, departCarMins, arrivalMins };
+
+            function formatTime(totalMins) {
+                let m = totalMins % 1440;
+                if (m < 0) m += 1440;
+                const h = Math.floor(m / 60);
+                const min = m % 60;
+                return String(h).padStart(2, '0') + ':' + String(min).padStart(2, '0');
+            }
+
+            const teeStr = formatTime(teeTotalMins);
+            const arrivalStr = formatTime(arrivalMins);
+            const departCarStr = formatTime(departCarMins);
+            const leaveHomeStr = formatTime(leaveHomeMins);
+            const wakeStr = formatTime(wakeMins);
+
+            document.getElementById('displayStartTimeBadge').textContent = 'スタート ' + teeStr;
+            document.getElementById('arrivalTime').textContent = arrivalStr;
+            document.getElementById('departCarTime').textContent = departCarStr;
+            document.getElementById('leaveHomeTime').textContent = leaveHomeStr;
+            document.getElementById('wakeTime').textContent = wakeStr;
+
+            // 設定変更時にも現在位置を更新
+            updateNowPosition();
+            if (isPrepMode) updateTimeToNextAction();
+        }
+
+        function toggleMode() {
+            isPrepMode = !isPrepMode;
+            const settingsSec = document.getElementById('settingsSection');
+            const liveClockSec = document.getElementById('liveClockSection');
+            const btnText = document.getElementById('modeToggleText');
+            const btn = document.getElementById('modeToggleButton');
+
+            if (isPrepMode) {
+                settingsSec.classList.add('hidden');
+                liveClockSec.classList.remove('hidden');
+                btnText.textContent = '設定に戻る';
+                btn.className = 'bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-black px-2.5 py-1 rounded-lg border border-amber-500 transition flex items-center space-x-1 shrink-0 active:scale-95 shadow-sm';
+                
+                updateLiveClock();
+                liveTimer = setInterval(updateLiveClock, 1000);
+            } else {
+                settingsSec.classList.remove('hidden');
+                liveClockSec.classList.add('hidden');
+                btnText.textContent = '支度モード';
+                btn.className = 'bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] font-black px-2.5 py-1 rounded-lg border border-emerald-600 transition flex items-center space-x-1 shrink-0 active:scale-95 shadow-sm';
+                
+                if (liveTimer) clearInterval(liveTimer);
+                clearCountdown();
+            }
+        }
+
+        function updateLiveClock() {
+            const now = new Date();
+            const h = now.getHours();
+            const m = now.getMinutes();
+            const s = now.getSeconds();
             
-            document.querySelectorAll('.preset-btn').forEach(btn => {
-                const btnVal = parseInt(btn.getAttribute('data-val'));
-                if (btnVal === val) {
-                    btn.className = 'preset-btn py-2.5 text-sm font-medium bg-emerald-600 text-white rounded-xl transition border border-emerald-500 shadow-sm active:scale-95';
+            const timeStr = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+            document.getElementById('liveCurrentTime').textContent = timeStr;
+
+            updateNowPosition();
+            updateTimeToNextAction();
+        }
+
+        // 現在時刻を、タスクカードとタスクカードの「間」に表示する
+        function updateNowPosition() {
+            const container = document.getElementById('timelineItems');
+            const marker = document.getElementById('nowPosition');
+            const guide = document.getElementById('timelineGuide');
+            if (!container || !marker || !guide) return;
+
+            const cards = [
+                document.getElementById('cardWake'),
+                document.getElementById('cardLeaveHome'),
+                document.getElementById('cardDepartCar'),
+                document.getElementById('cardArrival')
+            ];
+            const times = [
+                lastCalculated.wakeMins,
+                lastCalculated.leaveHomeMins,
+                lastCalculated.departCarMins,
+                lastCalculated.arrivalMins
+            ];
+
+            // タスク間の余白を時間差に比例させる（5分は小さく、40分は大きく）
+            cards.forEach((card, index) => {
+                if (index === 0) {
+                    card.style.marginTop = '0px';
                 } else {
-                    btn.className = 'preset-btn py-2.5 text-sm font-medium bg-slate-700 hover:bg-emerald-600 rounded-xl transition border border-slate-600 text-slate-200 active:scale-95';
+                    const minutes = Math.max(0, times[index] - times[index - 1]);
+                    const gapPx = Math.max(8, minutes * 1.5);
+                    card.style.marginTop = gapPx + 'px';
                 }
             });
-        }
 
-        function showToast(msg) {
-            const toast = document.getElementById('toast');
-            document.getElementById('toastMsg').innerText = msg;
-            toast.classList.remove('opacity-0', 'pointer-events-none');
-            setTimeout(() => {
-                toast.classList.add('opacity-0', 'pointer-events-none');
-            }, 2500);
-        }
+            const containerRect = container.getBoundingClientRect();
+            const rects = cards.map(card => {
+                const r = card.getBoundingClientRect();
+                return {
+                    top: r.top - containerRect.top,
+                    bottom: r.bottom - containerRect.top,
+                    center: r.top - containerRect.top + r.height / 2
+                };
+            });
 
-        function calculate() {
-            const totalPeople = parseInt(document.getElementById('totalPeople').value) || 1;
-            const oneWayDistance = parseFloat(document.getElementById('oneWayDistance').value) || 0;
-            const fuelEfficiency = parseFloat(document.getElementById('fuelEfficiency').value) || 1;
-            const gasPrice = parseFloat(document.getElementById('gasPrice').value) || 0;
-            const tollFee = parseFloat(document.getElementById('tollFee').value) || 0;
+            guide.style.top = rects[0].center + 'px';
+            guide.style.height = Math.max(0, rects[3].center - rects[0].center) + 'px';
 
-            if (totalPeople < 1) {
-                document.getElementById('resPerPerson').innerText = '人数は1人以上に設定してください';
-                return;
+            const now = new Date();
+            const nowMins = now.getHours() * 60 + now.getMinutes();
+            let y;
+
+            if (nowMins < times[0]) {
+                y = rects[0].top - 5;
+            } else if (nowMins >= times[times.length - 1]) {
+                y = rects[rects.length - 1].bottom + 5;
+            } else {
+                let i = 0;
+                while (i < times.length - 2 && nowMins >= times[i + 1]) i++;
+
+                const gapTop = rects[i].bottom;
+                const gapBottom = rects[i + 1].top;
+                const span = Math.max(1, times[i + 1] - times[i]);
+                const ratio = Math.max(0, Math.min(1, (nowMins - times[i]) / span));
+                y = gapTop + (gapBottom - gapTop) * ratio;
             }
 
-            const roundTripDistance = oneWayDistance * 2;
-            const totalGasCost = (roundTripDistance / fuelEfficiency) * gasPrice;
-            const totalCost = totalGasCost + tollFee;
-            const perPersonCost = Math.round(totalCost / totalPeople);
-
-            document.getElementById('resRoundDistance').innerText = `${roundTripDistance.toLocaleString()} km`;
-            document.getElementById('resGasAmount').innerText = `${(roundTripDistance / fuelEfficiency).toFixed(1)} L (￥${Math.round(totalGasCost).toLocaleString()})`;
-            document.getElementById('resTotalCost').innerText = `￥${Math.round(totalCost).toLocaleString()}`;
-            document.getElementById('resLabelTarget').innerText = `全員（${totalPeople}人）での1人あたり負担額`;
-            document.getElementById('resPerPerson').innerHTML = `￥${perPersonCost.toLocaleString()} <span class="text-xs font-normal text-emerald-300">/人</span>`;
+            marker.style.top = y + 'px';
         }
 
-        function saveAsDefault() {
-            const currentSettings = {
-                totalPeople: document.getElementById('totalPeople').value,
-                oneWayDistance: document.getElementById('oneWayDistance').value,
-                fuelEfficiency: document.getElementById('fuelEfficiency').value,
-                gasPrice: document.getElementById('gasPrice').value,
-                tollFee: document.getElementById('tollFee').value
-            };
-            try {
-                localStorage.setItem('golf_calc_defaults', JSON.stringify(currentSettings));
-                showToast('現在の設定をデフォルトとして保存しました！');
-            } catch (e) {
-                showToast('保存に失敗しました');
-            }
+        function clearCountdown() {
+            const el = document.getElementById('timeToNextAction');
+            if (el) el.textContent = '--:--';
         }
 
-        function loadDefaults() {
-            try {
-                const saved = localStorage.getItem('golf_calc_defaults');
-                if (saved) {
-                    const data = JSON.parse(saved);
-                    document.getElementById('totalPeople').value = data.totalPeople ?? DEFAULT_VALUES.totalPeople;
-                    document.getElementById('oneWayDistance').value = data.oneWayDistance ?? DEFAULT_VALUES.oneWayDistance;
-                    document.getElementById('fuelEfficiency').value = data.fuelEfficiency ?? DEFAULT_VALUES.fuelEfficiency;
-                    document.getElementById('gasPrice').value = data.gasPrice ?? DEFAULT_VALUES.gasPrice;
-                    document.getElementById('tollFee').value = data.tollFee ?? DEFAULT_VALUES.tollFee;
-                    return true;
+        // 次のマイルストーン時刻までの残り時間を計算して表示
+        function updateTimeToNextAction() {
+            const now = new Date();
+            const currentSecs = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+            const { teeTotalMins, wakeMins, leaveHomeMins, departCarMins, arrivalMins } = lastCalculated;
+
+            const milestones = [
+                wakeMins * 60,
+                leaveHomeMins * 60,
+                departCarMins * 60,
+                arrivalMins * 60,
+                teeTotalMins * 60
+            ];
+
+            const el = document.getElementById('timeToNextAction');
+            if (!el) return;
+
+            const nextTargetSecs = milestones.find(target => target > currentSecs);
+
+            if (nextTargetSecs !== undefined) {
+                const diff = nextTargetSecs - currentSecs;
+                const hrs = Math.floor(diff / 3600);
+                const mins = Math.floor((diff % 3600) / 60);
+                const secs = diff % 60;
+
+                if (hrs > 0) {
+                    el.textContent = `${hrs}時間${String(mins).padStart(2, '0')}分`;
+                } else {
+                    el.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
                 }
-            } catch (e) {}
-            return false;
+            } else {
+                el.textContent = 'スタート済';
+            }
         }
 
-        function copyResult() {
-            const totalPeople = document.getElementById('totalPeople').value;
-            const oneWayDistance = document.getElementById('oneWayDistance').value;
-            const roundTripDistance = oneWayDistance * 2;
-            const fuelEfficiency = document.getElementById('fuelEfficiency').value;
-            const gasPrice = document.getElementById('gasPrice').value;
-            const tollFee = document.getElementById('tollFee').value;
-            
-            const totalGasCost = Math.round((roundTripDistance / fuelEfficiency) * gasPrice);
-            const totalCost = totalGasCost + Number(tollFee);
-            const perPersonCost = Math.round(totalCost / totalPeople);
-            
-            const text = `⛳ ゴルフ相乗り精算のご案内\n` +
-                         `━━━━━━━━━━━━\n` +
-                         `👥 合計人数: ${totalPeople}人 (全員均等割)\n` +
-                         `🚗 走行距離: 往復 ${roundTripDistance}km (片道${oneWayDistance}km)\n` +
-                         `⛽ 燃費: ${fuelEfficiency}km/L ｜ 単価: ${gasPrice}円/L\n` +
-                         `━━━━━━━━━━━━\n` +
-                         `💰 【費用の内訳】\n` +
-                         `• ガソリン代: ￥${totalGasCost.toLocaleString()}\n` +
-                         `• 高速代(往復): ￥${Number(tollFee).toLocaleString()}\n` +
-                         `• 総費用合計: ￥${totalCost.toLocaleString()}\n` +
-                         `━━━━━━━━━━━━\n` +
-                         `💵 【1人あたりの精算額】\n` +
-                         `👉 【 ￥${perPersonCost.toLocaleString()} 】 /人\n` +
-                         `よろしくお願いいたします！\n\n` +
-                         `便利ツールを使ってみる\n` +
-                         `https://asakahirokazu-prog.github.io/my-website/bills.html`;
+        function copySchedule() {
+            const tee = document.getElementById('displayStartTimeBadge').textContent;
+            const arrival = document.getElementById('arrivalTime').textContent;
+            const departCar = document.getElementById('departCarTime').textContent;
+            const leaveHome = document.getElementById('leaveHomeTime').textContent;
+            const wake = document.getElementById('wakeTime').textContent;
 
-            const textArea = document.createElement('textarea');
-            textArea.value = text;
-            document.body.appendChild(textArea);
-            textArea.select();
+            const text = `【リバーサイドフェニックスGC タイムスケジュール】\n` +
+                         `⛳ ${tee}\n` +
+                         `🏌️ 到着時間: ${arrival} (40分前)\n` +
+                         `🚗 車出発(駐車場): ${departCar} (ｺﾝﾋﾞﾆ込)\n` +
+                         `🏠 家を出る: ${leaveHome} (徒歩5分)\n` +
+                         `⏰ 起床時間: ${wake}`;
+
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
             try {
                 document.execCommand('copy');
-                showToast('LINE用の精算結果をコピーしました！');
+                showToast('スケジュールをコピーしました！');
             } catch (err) {
                 showToast('コピーに失敗しました');
             }
-            document.body.removeChild(textArea);
+            document.body.removeChild(textarea);
         }
 
-        function resetForm() {
-            const hasCustom = loadDefaults();
-            if (!hasCustom) {
-                document.getElementById('totalPeople').value = DEFAULT_VALUES.totalPeople;
-                document.getElementById('oneWayDistance').value = DEFAULT_VALUES.oneWayDistance;
-                document.getElementById('fuelEfficiency').value = DEFAULT_VALUES.fuelEfficiency;
-                document.getElementById('gasPrice').value = DEFAULT_VALUES.gasPrice;
-                document.getElementById('tollFee').value = DEFAULT_VALUES.tollFee;
-            }
-            updatePeoplePreset();
-            calculate();
-            showToast(hasCustom ? '保存されたデフォルト設定に戻しました' : '初期値にリセットしました');
+        function showToast(message) {
+            const existing = document.getElementById('toast-notification');
+            if (existing) existing.remove();
+
+            const toast = document.createElement('div');
+            toast.id = 'toast-notification';
+            toast.textContent = message;
+            toast.className = 'fixed bottom-14 left-1/2 transform -translate-x-1/2 bg-slate-900 text-white font-bold text-xs px-4 py-2.5 rounded-full shadow-xl z-50 transition-all duration-300';
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 2000);
+        }
+
+        // iPhoneホーム画面用アイコン(180x180)をCanvasで描画（Option 1: ゴルフ場へ続くワインディングロード）
+        function setupAppIcon() {
+            const size = 512;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+
+            // 1. 背景グラデーション（エメラルドグリーンの芝生）
+            const bgGrad = ctx.createLinearGradient(0, 0, size, size);
+            bgGrad.addColorStop(0, '#10b981');
+            bgGrad.addColorStop(0.55, '#059669');
+            bgGrad.addColorStop(1, '#064e3b');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, size, size);
+
+            // 上部からの柔らかな光沢
+            const glowGrad = ctx.createRadialGradient(size * 0.45, size * 0.18, 20, size * 0.5, size * 0.25, size * 0.8);
+            glowGrad.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
+            glowGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            ctx.fillStyle = glowGrad;
+            ctx.fillRect(0, 0, size, size);
+
+            // 2. 奥のゴルフ場の丘（グリーン）
+            ctx.save();
+            const hillGrad = ctx.createLinearGradient(0, 145, 0, 240);
+            hillGrad.addColorStop(0, '#34d399');
+            hillGrad.addColorStop(1, '#047857');
+            ctx.fillStyle = hillGrad;
+            ctx.beginPath();
+            ctx.moveTo(60, 225);
+            ctx.quadraticCurveTo(256, 130, 452, 225);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+
+            // 3. 手前から奥へ伸びるS字ワインディングロード
+            // 道路の外枠（白線・縁石）
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(68, 520);
+            ctx.bezierCurveTo(380, 440, 60, 345, 248, 212);
+            ctx.lineTo(272, 212);
+            ctx.bezierCurveTo(185, 340, 495, 435, 348, 520);
+            ctx.closePath();
+            ctx.fillStyle = '#e2e8f0';
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+            ctx.shadowBlur = 14;
+            ctx.shadowOffsetY = 6;
+            ctx.fill();
+            ctx.restore();
+
+            // 道路のアスファルト本体
+            ctx.save();
+            const roadGrad = ctx.createLinearGradient(0, 210, 0, 512);
+            roadGrad.addColorStop(0, '#475569');
+            roadGrad.addColorStop(0.5, '#334155');
+            roadGrad.addColorStop(1, '#1e293b');
+            ctx.fillStyle = roadGrad;
+            ctx.beginPath();
+            ctx.moveTo(84, 520);
+            ctx.bezierCurveTo(395, 442, 74, 346, 251, 212);
+            ctx.lineTo(269, 212);
+            ctx.bezierCurveTo(174, 340, 478, 436, 332, 520);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+
+            // 4. 道路中央の白い破線（センターライン）
+            const dashes = [
+                { p0: [208, 505], p1: [242, 475], w: 9 },
+                { p0: [272, 445], p1: [286, 415], w: 8 },
+                { p0: [276, 385], p1: [252, 358], w: 7 },
+                { p0: [224, 332], p1: [208, 306], w: 6 },
+                { p0: [204, 282], p1: [215, 260], w: 5 },
+                { p0: [230, 242], p1: [246, 224], w: 3.5 }
+            ];
+            ctx.save();
+            ctx.strokeStyle = '#f8fafc';
+            ctx.lineCap = 'round';
+            dashes.forEach(d => {
+                ctx.beginPath();
+                ctx.moveTo(d.p0[0], d.p0[1]);
+                ctx.lineTo(d.p1[0], d.p1[1]);
+                ctx.lineWidth = d.w;
+                ctx.stroke();
+            });
+            ctx.restore();
+
+            // 5. 道路を走る車のシルエット（ミニマルなシルバーカー）
+            ctx.save();
+            ctx.translate(316, 405);
+            ctx.rotate(-0.42);
+            // 車体の影
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+            ctx.beginPath();
+            ctx.ellipse(2, 6, 24, 13, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // 車体ボディ
+            ctx.fillStyle = '#f1f5f9';
+            ctx.beginPath();
+            ctx.roundRect(-22, -11, 44, 22, 8);
+            ctx.fill();
+            // フロントガラス・ルーフ
+            ctx.fillStyle = '#334155';
+            ctx.beginPath();
+            ctx.roundRect(-8, -8, 22, 16, 5);
+            ctx.fill();
+            // テールランプ（赤のアクセント）
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(-22, -8, 3, 5);
+            ctx.fillRect(-22, 3, 3, 5);
+            ctx.restore();
+
+            // 6. ゴール地点のカップ穴
+            ctx.save();
+            ctx.beginPath();
+            ctx.ellipse(260, 198, 22, 8, 0, 0, Math.PI * 2);
+            ctx.fillStyle = '#064e3b';
+            ctx.fill();
+            ctx.restore();
+
+            // 7. ゴルフフラッグのポール
+            ctx.save();
+            const poleGrad = ctx.createLinearGradient(255, 0, 265, 0);
+            poleGrad.addColorStop(0, '#cbd5e1');
+            poleGrad.addColorStop(0.5, '#ffffff');
+            poleGrad.addColorStop(1, '#64748b');
+            ctx.fillStyle = poleGrad;
+            ctx.beginPath();
+            ctx.roundRect(256, 72, 8, 128, 4);
+            ctx.fill();
+            ctx.restore();
+
+            // 8. 黄色いフラッグと「RP」ロゴ
+            ctx.save();
+            const flagGrad = ctx.createLinearGradient(264, 74, 376, 134);
+            flagGrad.addColorStop(0, '#fde047');
+            flagGrad.addColorStop(0.5, '#facc15');
+            flagGrad.addColorStop(1, '#eab308');
+            ctx.fillStyle = flagGrad;
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
+            ctx.shadowBlur = 10;
+            ctx.shadowOffsetY = 4;
+
+            ctx.beginPath();
+            ctx.moveTo(264, 74);
+            ctx.quadraticCurveTo(320, 88, 378, 106);
+            ctx.quadraticCurveTo(320, 124, 264, 140);
+            ctx.closePath();
+            ctx.fill();
+
+            // フラッグ内の「RP」文字
+            ctx.shadowColor = 'transparent';
+            ctx.fillStyle = '#064e3b';
+            ctx.font = '900 32px "Inter", "Noto Sans JP", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('RP', 274, 108);
+            ctx.restore();
+
+            const dataUrl = canvas.toDataURL('image/png');
+            const appleIcon = document.getElementById('appleTouchIcon');
+            const favIcon = document.getElementById('faviconIcon');
+            if (appleIcon) appleIcon.href = dataUrl;
+            if (favIcon) favIcon.href = dataUrl;
         }
 
         window.onload = function() {
-            loadDefaults();
-            updatePeoplePreset();
-            calculate();
+            setupAppIcon();
+            initSelectors();
+            calculateSchedule();
+            requestAnimationFrame(updateNowPosition);
+            window.addEventListener('resize', updateNowPosition);
         };
     </script>
 </body>
