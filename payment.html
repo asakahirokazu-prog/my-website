@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="口座収支">
+  <link rel="apple-touch-icon" href="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232563eb'/%3E%3Cstop offset='100%25' stop-color='%231d4ed8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Crect x='30' y='44' width='120' height='92' rx='16' fill='%23ffffff' fill-opacity='0.96'/%3E%3Crect x='30' y='64' width='120' height='16' fill='%23dbeafe'/%3E%3Ccircle cx='122' cy='106' r='12' fill='%2310b981'/%3E%3Cpath d='M117 106l3.5 3.5 6.5-7' stroke='%23ffffff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Cpath d='M48 102h46M48 116h30' stroke='%2364748b' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
   <title>口座引き落とし収支見える化</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
   <style>
@@ -69,6 +73,7 @@
       gap: 8px;
       width: 100%;
       justify-content: center;
+      flex-wrap: wrap;
     }
 
     .month-picker-wrapper {
@@ -98,7 +103,7 @@
       cursor: pointer;
     }
 
-    .btn-copy-prev {
+    .btn-action {
       background: #ffffff;
       border: 1px solid var(--border-color);
       color: var(--text-main);
@@ -109,12 +114,48 @@
       cursor: pointer;
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
       white-space: nowrap;
-      transition: background 0.15s, border-color 0.15s;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
     }
 
-    .btn-copy-prev:active {
+    .btn-action:active {
       background: #f3f4f6;
       border-color: #d1d5db;
+      transform: scale(0.97);
+    }
+
+    .backup-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .btn-backup {
+      flex: 1;
+      max-width: 160px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: #f8fafc;
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-backup:hover {
+      background: #f1f5f9;
+      color: var(--text-main);
+    }
+
+    .btn-backup:active {
+      transform: scale(0.97);
     }
 
     .card {
@@ -503,6 +544,59 @@
       cursor: pointer;
       display: none;
     }
+
+    .btn-modal-cancel {
+      flex: 1;
+      background: #f3f4f6;
+      color: var(--text-main);
+      border: none;
+      padding: 12px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    /* 確認ダイアログ用 */
+    .confirm-message {
+      font-size: 0.92rem;
+      line-height: 1.6;
+      color: var(--text-main);
+      white-space: pre-wrap;
+    }
+
+    /* トースト通知 */
+    .toast-container {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1f2937;
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
+      z-index: 2000;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.25s, transform 0.25s, visibility 0.25s;
+      white-space: nowrap;
+      max-width: 90vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast-container.show {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast-container.error {
+      background: var(--danger);
+    }
   </style>
 </head>
 <body>
@@ -515,7 +609,7 @@
           <span class="month-picker-label">対象:</span>
           <input type="month" id="monthInput" class="month-input">
         </div>
-        <button id="copyPrevBtn" class="btn-copy-prev">📋 前月コピー</button>
+        <button id="copyPrevBtn" class="btn-action">📋 前月コピー</button>
       </div>
     </header>
 
@@ -578,9 +672,16 @@
       </div>
       <div class="summary-list-container" id="highPaymentListContainer"></div>
     </div>
+
+    <!-- 保存・復元バー（最下部） -->
+    <div class="backup-bar">
+      <button id="exportBtn" class="btn-backup" title="全データをJSONファイルとして保存">💾 データを保存</button>
+      <button id="importBtn" class="btn-backup" title="保存したJSONファイルから復元">📂 データを復元</button>
+      <input type="file" id="importFileInput" accept=".json,application/json" style="display: none;">
+    </div>
   </div>
 
-  <!-- モーダル構造 -->
+  <!-- 明細編集モーダル -->
   <div class="modal-overlay" id="detailModal">
     <div class="modal-content">
       <div class="modal-header">
@@ -612,7 +713,26 @@
     </div>
   </div>
 
+  <!-- カスタム確認モーダル -->
+  <div class="modal-overlay" id="confirmModal">
+    <div class="modal-content" style="max-width: 360px;">
+      <div class="modal-header">
+        <span class="modal-badge" id="confirmModalTitle">確認</span>
+        <button class="btn-modal-close" id="confirmCloseBtn">&times;</button>
+      </div>
+      <div class="confirm-message" id="confirmModalMessage"></div>
+      <div class="modal-footer">
+        <button class="btn-modal-cancel" id="confirmCancelBtn">キャンセル</button>
+        <button class="btn-modal-save" id="confirmOkBtn">実行する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="toast-container"></div>
+
   <script>
+    const STORAGE_KEY = 'account_visualizer_monthly_data';
     let allData = {};
     let currentYearMonth = "";
 
@@ -628,6 +748,59 @@
     let editingGroupIndex = null;
     let tempModalTitle = "";
     let tempModalItems = [];
+    let toastTimer = null;
+
+    /* --- 通知 ＆ 確認ダイアログ --- */
+
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = 'toast-container show' + (isError ? ' error' : '');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 3000);
+    }
+
+    function showConfirm(message, title = "確認", okText = "実行する", isDanger = false) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('confirmModal');
+        const titleEl = document.getElementById('confirmModalTitle');
+        const msgEl = document.getElementById('confirmModalMessage');
+        const okBtn = document.getElementById('confirmOkBtn');
+        const cancelBtn = document.getElementById('confirmCancelBtn');
+        const closeBtn = document.getElementById('confirmCloseBtn');
+
+        titleEl.textContent = title;
+        msgEl.textContent = message;
+        okBtn.textContent = okText;
+        okBtn.style.background = isDanger ? 'var(--danger)' : 'var(--primary)';
+
+        const cleanup = (result) => {
+          modal.classList.remove('active');
+          okBtn.removeEventListener('click', onOk);
+          cancelBtn.removeEventListener('click', onCancel);
+          closeBtn.removeEventListener('click', onCancel);
+          modal.removeEventListener('click', onOverlayClick);
+          resolve(result);
+        };
+
+        const onOk = () => cleanup(true);
+        const onCancel = () => cleanup(false);
+        const onOverlayClick = (e) => {
+          if (e.target === modal) cleanup(false);
+        };
+
+        okBtn.addEventListener('click', onOk);
+        cancelBtn.addEventListener('click', onCancel);
+        closeBtn.addEventListener('click', onCancel);
+        modal.addEventListener('click', onOverlayClick);
+
+        modal.classList.add('active');
+      });
+    }
+
+    /* --- 日付 ＆ データ管理 --- */
 
     function getCurrentYearMonth() {
       const now = new Date();
@@ -646,8 +819,44 @@
       return `${prevYear}-${String(prevMonth).padStart(2, '0')}`;
     }
 
+    function getDefaultMonthState() {
+      return {
+        balance: 0,
+        fixedGroups: [
+          {
+            title: "固定費",
+            items: [
+              { name: "家賃", amount: 0 },
+              { name: "電気・ガス・水道", amount: 0 },
+              { name: "通信費", amount: 0 }
+            ]
+          }
+        ],
+        variableGroups: [
+          {
+            title: "変動費",
+            items: [
+              { name: "食費・雑費", amount: 0 },
+              { name: "予備費", amount: 0 },
+              { name: "", amount: 0 }
+            ]
+          }
+        ],
+        highPaymentGroups: [
+          {
+            title: "高額支払",
+            items: [
+              { name: "旅行費用", amount: 0 },
+              { name: "家電購入", amount: 0 },
+              { name: "", amount: 0 }
+            ]
+          }
+        ]
+      };
+    }
+
     function loadData() {
-      const saved = localStorage.getItem('account_visualizer_monthly_data');
+      const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         try {
           allData = JSON.parse(saved);
@@ -659,64 +868,153 @@
       
       if (allData[currentYearMonth]) {
         state = allData[currentYearMonth];
-        if (!state.fixedGroups) state.fixedGroups = [];
-        if (!state.variableGroups) state.variableGroups = [];
-        if (!state.highPaymentGroups) state.highPaymentGroups = [];
+        if (typeof state.balance !== 'number') state.balance = 0;
+        if (!Array.isArray(state.fixedGroups)) state.fixedGroups = [];
+        if (!Array.isArray(state.variableGroups)) state.variableGroups = [];
+        if (!Array.isArray(state.highPaymentGroups)) state.highPaymentGroups = [];
       } else {
-        state = {
-          balance: 0,
-          fixedGroups: [
-            {
-              title: "固定費",
-              items: [
-                { name: "家賃", amount: 0 },
-                { name: "電気・ガス・水道", amount: 0 },
-                { name: "通信費", amount: 0 }
-              ]
-            }
-          ],
-          variableGroups: [
-            {
-              title: "変動費",
-              items: [
-                { name: "食費・雑費", amount: 0 },
-                { name: "予備費", amount: 0 },
-                { name: "", amount: 0 }
-              ]
-            }
-          ],
-          highPaymentGroups: [
-            {
-              title: "高額支払",
-              items: [
-                { name: "旅行費用", amount: 0 },
-                { name: "家電購入", amount: 0 },
-                { name: "", amount: 0 }
-              ]
-            }
-          ]
-        };
+        state = getDefaultMonthState();
       }
     }
 
     function saveData() {
       allData[currentYearMonth] = state;
-      localStorage.setItem('account_visualizer_monthly_data', JSON.stringify(allData));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(allData));
+      } catch (e) {
+        console.error("Failed to save data", e);
+        showToast("ブラウザへのデータ保存に失敗しました", true);
+      }
     }
 
-    function copyPreviousMonthData() {
+    /* --- 保存（エクスポート）＆ 復元（インポート）機能 --- */
+
+    function exportAllData() {
+      try {
+        // 最新の状態を反映
+        saveData();
+
+        const backupPayload = {
+          appName: "account_visualizer",
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          data: allData
+        };
+
+        const jsonString = JSON.stringify(backupPayload, null, 2);
+        const blob = new Blob([jsonString], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+
+        const now = new Date();
+        const dateStamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}_${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
+        const fileName = `口座収支バックアップ_${dateStamp}.json`;
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        showToast("バックアップファイルを保存しました");
+      } catch (err) {
+        console.error("Export error:", err);
+        showToast("データの保存に失敗しました", true);
+      }
+    }
+
+    function triggerImportFile() {
+      const fileInput = document.getElementById('importFileInput');
+      fileInput.value = ''; // 同じファイルを再選択できるようにリセット
+      fileInput.click();
+    }
+
+    async function handleImportFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          let importedData = null;
+
+          // バックアップ形式の検証（新形式と生データ形式の両方に対応）
+          if (parsed && typeof parsed === 'object') {
+            if (parsed.appName === "account_visualizer" && parsed.data && typeof parsed.data === 'object') {
+              importedData = parsed.data;
+            } else {
+              // YYYY-MM形式のキーが含まれているかチェック
+              const keys = Object.keys(parsed);
+              const isValidMonthMap = keys.length > 0 && keys.every(k => /^\d{4}-\d{2}$/.test(k));
+              if (isValidMonthMap) {
+                importedData = parsed;
+              }
+            }
+          }
+
+          if (!importedData) {
+            showToast("無効なバックアップファイルです", true);
+            return;
+          }
+
+          const monthCount = Object.keys(importedData).length;
+          const confirmed = await showConfirm(
+            `選択したファイルから ${monthCount} ヶ月分のデータを復元しますか？\n（現在のブラウザ内のデータは上書きされます）`,
+            "データの復元",
+            "復元する",
+            false
+          );
+
+          if (!confirmed) return;
+
+          allData = importedData;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(allData));
+
+          // 現在の対象月が復元データに含まれていない場合、最新の月に切り替えるか初期化
+          const availableMonths = Object.keys(allData).sort();
+          if (!allData[currentYearMonth] && availableMonths.length > 0) {
+            currentYearMonth = availableMonths[availableMonths.length - 1];
+            document.getElementById('monthInput').value = currentYearMonth;
+          }
+
+          loadData();
+          updateCalculations();
+          showToast("データを正常に復元しました");
+        } catch (err) {
+          console.error("Import error:", err);
+          showToast("ファイルの読み込みに失敗しました", true);
+        }
+      };
+
+      reader.onerror = () => {
+        showToast("ファイルの読み取り中にエラーが発生しました", true);
+      };
+
+      reader.readAsText(file);
+    }
+
+    async function copyPreviousMonthData() {
       const prevYM = getPreviousYearMonth(currentYearMonth);
       const [prevYear, prevMonth] = prevYM.split('-').map(Number);
 
       if (!allData[prevYM]) {
-        alert(`${prevYear}年${prevMonth}月のデータが見つかりませんでした。`);
+        showToast(`${prevYear}年${prevMonth}月のデータが見つかりませんでした`, true);
         return;
       }
 
-      if (confirm(`${prevYear}年${prevMonth}月のデータをコピーして現在の月（${currentYearMonth.replace('-', '年')}月）に反映しますか？\n（入力済みの内容は上書きされます）`)) {
+      const confirmed = await showConfirm(
+        `${prevYear}年${prevMonth}月のデータをコピーして現在の月（${currentYearMonth.replace('-', '年')}月）に反映しますか？\n（入力済みの内容は上書きされます）`,
+        "前月コピー",
+        "コピーする"
+      );
+
+      if (confirmed) {
         state = JSON.parse(JSON.stringify(allData[prevYM]));
         saveData();
         updateCalculations();
+        showToast(`${prevYear}年${prevMonth}月のデータをコピーしました`);
       }
     }
 
@@ -880,13 +1178,20 @@
       closeModal();
     }
 
-    function deleteModalGroup() {
+    async function deleteModalGroup() {
       if (editingGroupIndex === null) return;
-      if (confirm('このグループを削除してもよろしいですか？')) {
+      const confirmed = await showConfirm(
+        'このグループを削除してもよろしいですか？',
+        'グループの削除',
+        '削除する',
+        true
+      );
+      if (confirmed) {
         const targetList = getTargetList(currentModalType);
         targetList.splice(editingGroupIndex, 1);
         updateCalculations();
         closeModal();
+        showToast("グループを削除しました");
       }
     }
 
@@ -974,6 +1279,11 @@
     }
 
     function initEvents() {
+      // 保存・復元ボタン
+      document.getElementById('exportBtn').addEventListener('click', exportAllData);
+      document.getElementById('importBtn').addEventListener('click', triggerImportFile);
+      document.getElementById('importFileInput').addEventListener('change', handleImportFile);
+
       // 各 ＋ ボタン
       document.getElementById('addFixedGroupBtn').addEventListener('click', () => openModal('fixed', null));
       document.getElementById('addVariableGroupBtn').addEventListener('click', () => openModal('variable', null));
@@ -991,6 +1301,7 @@
 
       // 年月変更・前月コピー
       document.getElementById('monthInput').addEventListener('change', (e) => {
+        if (!e.target.value) return;
         currentYearMonth = e.target.value;
         loadData();
         updateCalculations();
