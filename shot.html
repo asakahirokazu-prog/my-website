@@ -59,70 +59,82 @@
           ctx.closePath();
         }
 
-        // 3. 背面のカード (少し傾けて重なりを表現)
-        ctx.save();
-        ctx.translate(size * 0.52, size * 0.48);
-        ctx.rotate(-10 * Math.PI / 180);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
-        roundRect(ctx, -46, -38, 92, 76, 16);
-        ctx.fill();
-        ctx.restore();
+        // 3. 四隅のキャプチャ・ファインダー枠 (ScreenSnapらしさを表現)
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.lineWidth = 4.5;
+        ctx.lineCap = 'round';
+        const m = 26; // 余白
+        const l = 16; // 線の長さ
+        // 左上
+        ctx.beginPath(); ctx.moveTo(m, m + l); ctx.lineTo(m, m); ctx.lineTo(m + l, m); ctx.stroke();
+        // 右上
+        ctx.beginPath(); ctx.moveTo(size - m - l, m); ctx.lineTo(size - m, m); ctx.lineTo(size - m, m + l); ctx.stroke();
+        // 左下
+        ctx.beginPath(); ctx.moveTo(m, size - m - l); ctx.lineTo(m, size - m); ctx.lineTo(m + l, size - m); ctx.stroke();
+        // 右下
+        ctx.beginPath(); ctx.moveTo(size - m - l, size - m); ctx.lineTo(size - m, size - m); ctx.lineTo(size - m, size - m - l); ctx.stroke();
 
-        // 4. 前面のメインキャプチャカード
+        // 4. カメラ本体（上部の軍艦部・ペンタプリズム部分）
+        ctx.fillStyle = '#ffffff';
+        roundRect(ctx, 64, 46, 52, 20, 8);
+        ctx.fill();
+
+        // シャッターボタン (左側上部)
+        ctx.fillStyle = '#e0e7ff';
+        roundRect(ctx, 46, 52, 16, 8, 4);
+        ctx.fill();
+
+        // 5. カメラメインボディ
         ctx.save();
-        ctx.shadowColor = 'rgba(15, 23, 42, 0.25)';
+        ctx.shadowColor = 'rgba(15, 23, 42, 0.28)';
         ctx.shadowBlur = 16;
         ctx.shadowOffsetY = 8;
         ctx.fillStyle = '#ffffff';
-        roundRect(ctx, 42, 48, 96, 84, 18);
+        roundRect(ctx, 36, 58, 108, 76, 20);
         ctx.fill();
         ctx.restore();
 
-        // 5. カード内のイラスト（山と太陽＝画像の象徴）
-        ctx.fillStyle = '#e0e7ff';
-        roundRect(ctx, 52, 58, 76, 44, 10);
-        ctx.fill();
-
-        // 太陽
-        ctx.fillStyle = '#f59e0b';
+        // 6. フラッシュランプ（右上）
+        ctx.fillStyle = '#f59e0b'; // amber-500
         ctx.beginPath();
-        ctx.arc(112, 72, 6, 0, Math.PI * 2);
+        ctx.arc(126, 74, 5.5, 0, Math.PI * 2);
         ctx.fill();
 
-        // 山のシルエット
-        ctx.fillStyle = '#6366f1';
+        // 7. レンズ外枠（リング）
+        const cx = 90;
+        const cy = 97;
+        ctx.fillStyle = '#e0e7ff'; // indigo-100
         ctx.beginPath();
-        ctx.moveTo(56, 102);
-        ctx.lineTo(78, 76);
-        ctx.lineTo(96, 102);
-        ctx.closePath();
+        ctx.arc(cx, cy, 27, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = '#4f46e5';
+        // 8. レンズガラス（グラデーション）
+        const lensGrad = ctx.createLinearGradient(cx - 20, cy - 20, cx + 20, cy + 20);
+        lensGrad.addColorStop(0, '#312e81'); // indigo-900
+        lensGrad.addColorStop(0.6, '#4f46e5'); // brand-600
+        lensGrad.addColorStop(1, '#818cf8'); // indigo-400
+        ctx.fillStyle = lensGrad;
         ctx.beginPath();
-        ctx.moveTo(82, 102);
-        ctx.lineTo(100, 82);
-        ctx.lineTo(122, 102);
-        ctx.closePath();
+        ctx.arc(cx, cy, 20, 0, Math.PI * 2);
         ctx.fill();
 
-        // 6. カード下部のメモライン
-        ctx.fillStyle = '#cbd5e1';
-        roundRect(ctx, 54, 110, 48, 6, 3);
-        ctx.fill();
-        ctx.fillStyle = '#e2e8f0';
-        roundRect(ctx, 54, 120, 32, 5, 2.5);
-        ctx.fill();
-
-        // 7. 右上のキャプチャフレームマーク（L字のファインダー）
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 5;
-        ctx.lineCap = 'round';
+        // 9. レンズ内部の絞り（インナーサークル）
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(132, 34);
-        ctx.lineTo(148, 34);
-        ctx.lineTo(148, 50);
+        ctx.arc(cx, cy, 12, 0, Math.PI * 2);
         ctx.stroke();
+
+        // 10. レンズの反射ハイライト
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.beginPath();
+        ctx.arc(cx - 7, cy - 7, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.beginPath();
+        ctx.arc(cx + 6, cy + 6, 2, 0, Math.PI * 2);
+        ctx.fill();
 
         // 生成したPNGデータをlinkタグに設定
         const pngDataUrl = canvas.toDataURL('image/png');
@@ -197,15 +209,9 @@
     <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 pt-4 pb-3">
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center space-x-2.5">
-          <!-- アプリアイコンと統一されたデザインのヘッダーロゴ -->
+          <!-- アプリアイコンと統一されたカメラモチーフのヘッダーロゴ -->
           <div class="w-10 h-10 rounded-[12px] bg-gradient-to-tr from-brand-700 via-brand-600 to-indigo-400 flex items-center justify-center text-white shadow-md shadow-indigo-200 relative overflow-hidden">
-            <div class="w-6 h-5 bg-white rounded-[4px] shadow-sm flex flex-col justify-between p-1">
-              <div class="w-full h-2.5 bg-indigo-100 rounded-[2px] relative overflow-hidden">
-                <div class="w-1.5 h-1.5 rounded-full bg-amber-400 absolute top-0.5 right-0.5"></div>
-                <div class="w-3 h-2 bg-brand-500 rotate-45 translate-y-1"></div>
-              </div>
-              <div class="w-3 h-0.5 bg-slate-300 rounded-full"></div>
-            </div>
+            <i class="ph-fill ph-camera text-[22px] drop-shadow-sm"></i>
           </div>
           <div>
             <h1 class="text-lg font-bold tracking-tight text-slate-900 leading-none">ScreenSnap</h1>
