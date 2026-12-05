@@ -52,7 +52,7 @@
   <div class="w-full max-w-md mx-auto min-h-screen bg-stone-50 flex flex-col shadow-2xl relative border-x border-stone-200">
     
     <!-- ヘッダー -->
-    <header class="sticky top-0 z-20 bg-stone-50/90 backdrop-blur-md px-5 py-4 border-b border-stone-200/80 flex items-center justify-between">
+    <header class="sticky top-0 z-20 bg-stone-50/90 backdrop-blur-md px-5 py-3.5 border-b border-stone-200/80 flex items-center justify-between">
       <div class="flex items-center space-x-2.5">
         <!-- ゴルフイメージのカスタムアイコン（インラインSVG） -->
         <div class="w-9 h-9 rounded-xl shadow-sm overflow-hidden flex-shrink-0 border border-amber-200/60">
@@ -101,7 +101,7 @@
       </div>
       <!-- 右側アクションボタン群（テーマボタン ＋ 設定アイコン） -->
       <div class="flex items-center gap-1.5">
-        <button id="open-photo-theme-btn" class="flex items-center gap-1.5 px-3 py-2 rounded-full bg-amber-50 hover:bg-amber-100 active:bg-amber-200/70 text-amber-900 border border-amber-200/80 text-xs font-semibold transition-colors shadow-sm" title="写真付きテーマ作成">
+        <button id="open-photo-theme-btn" class="flex items-center gap-1.5 px-3 py-2 rounded-full bg-amber-50 hover:bg-amber-100 active:bg-amber-200/70 text-amber-900 border border-amber-200/80 text-xs font-semibold transition-colors shadow-sm whitespace-nowrap" title="写真付きテーマ作成">
           <i data-lucide="image-plus" class="w-4 h-4 text-amber-800"></i>
           <span>テーマ</span>
         </button>
@@ -112,10 +112,10 @@
     </header>
 
     <!-- メインコンテンツ領域：過去の日記タイムライン -->
-    <main class="flex-1 p-5 pb-28 overflow-y-auto">
+    <main class="flex-1 p-4 pb-28 overflow-y-auto">
 
       <!-- 日記エントリーリスト -->
-      <div class="space-y-4" id="diary-list-container">
+      <div class="space-y-3.5" id="diary-list-container">
         <!-- JSで動的に追加されます -->
       </div>
 
@@ -138,67 +138,71 @@
     </div>
 
     <!-- ============================================== -->
-    <!-- 1. 日記作成・編集モーダル (全画面・タブ切り替え型) -->
+    <!-- 1. 日記作成・編集モーダル (スマホファースト最適化) -->
     <!-- ============================================== -->
     <div id="write-modal" class="fixed inset-0 z-50 hidden flex-col justify-end pointer-events-none">
       <!-- バックドロップ -->
       <div id="write-modal-backdrop" class="modal-backdrop absolute inset-0 bg-stone-900/40 backdrop-blur-sm opacity-0 pointer-events-auto"></div>
       
       <!-- モーダル本体 -->
-      <div id="write-modal-card" class="modal-content relative bg-white w-full max-w-md mx-auto h-[92vh] max-h-[900px] rounded-t-[28px] shadow-2xl flex flex-col pointer-events-auto transform translate-y-full opacity-0 overflow-hidden border-t border-stone-200">
+      <div id="write-modal-card" class="modal-content relative bg-white w-full max-w-md mx-auto h-[94vh] max-h-[900px] rounded-t-[28px] shadow-2xl flex flex-col pointer-events-auto transform translate-y-full opacity-0 overflow-hidden border-t border-stone-200">
         
-        <!-- モーダル上部バー -->
-        <div class="px-5 pt-3 pb-2 flex flex-col border-b border-stone-100">
-          <div class="w-10 h-1 bg-stone-300 rounded-full mx-auto mb-3"></div>
-          <div class="flex items-center justify-between">
-            <button id="cancel-write-btn" class="text-stone-500 hover:text-stone-800 text-sm font-medium px-2 py-1 -ml-2 rounded-lg">
-              キャンセル
-            </button>
-            <div id="current-date-badge" class="text-xs font-semibold text-stone-500 bg-stone-100 px-3 py-1 rounded-full">
+        <!-- モーダル上部バー（1行で絶対に折り返さないスマホ最適配置） -->
+        <div class="px-4 pt-2.5 pb-2.5 flex flex-col border-b border-stone-100 flex-shrink-0">
+          <div class="w-10 h-1 bg-stone-300 rounded-full mx-auto mb-2.5"></div>
+          <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
+            <div class="flex justify-start">
+              <button id="cancel-write-btn" class="text-stone-500 hover:text-stone-800 active:bg-stone-100 text-[13px] font-medium px-2 py-1.5 -ml-1 rounded-lg whitespace-nowrap">
+                キャンセル
+              </button>
+            </div>
+            <div id="current-date-badge" class="text-[11px] font-semibold text-stone-600 bg-stone-100 px-2.5 py-1 rounded-full whitespace-nowrap text-center">
               <!-- 今日の日付がJSで入る -->
             </div>
-            <button id="save-diary-btn" class="bg-amber-800 hover:bg-amber-900 active:scale-95 text-white text-sm font-semibold px-4 py-1.5 rounded-xl transition shadow-sm">
-              保存する
-            </button>
+            <div class="flex justify-end">
+              <button id="save-diary-btn" class="bg-amber-800 hover:bg-amber-900 active:scale-95 text-white text-[13px] font-semibold px-3.5 py-1.5 rounded-xl transition shadow-sm whitespace-nowrap">
+                保存する
+              </button>
+            </div>
           </div>
         </div>
 
-        <!-- テーマ切り替えタブ -->
-        <div class="bg-stone-50/80 border-b border-stone-200 px-4 py-2">
-          <div id="theme-tabs-nav" class="flex gap-2 overflow-x-auto no-scrollbar items-center py-1">
+        <!-- テーマ切り替えタブ（横スクロール・折り返しなし） -->
+        <div class="bg-stone-50/90 border-b border-stone-200 px-3.5 py-2 flex-shrink-0">
+          <div id="theme-tabs-nav" class="flex gap-1.5 overflow-x-auto no-scrollbar items-center">
             <!-- JSで動的生成 -->
           </div>
         </div>
 
         <!-- 1テーマ1画面の入力エリア -->
-        <div class="flex-1 flex flex-col p-4 overflow-hidden relative">
-          <!-- 現在選択中のテーマ情報 ＆ テーマ貼り付けボタン -->
-          <div class="flex items-center justify-between mb-2 gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <span id="active-theme-label" class="text-xs font-bold uppercase tracking-wider text-amber-800 bg-amber-50 px-2.5 py-1 rounded-md border border-amber-200/60 truncate">
+        <div class="flex-1 flex flex-col p-3.5 overflow-hidden relative">
+          <!-- 選択中テーマバー（折り返し防止・スマホ1行完結） -->
+          <div class="flex items-center justify-between mb-2.5 gap-2 min-h-[32px] flex-shrink-0">
+            <div class="flex items-center gap-1.5 min-w-0 flex-1">
+              <span id="active-theme-label" class="text-xs font-bold text-amber-900 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200/70 truncate">
                 テーマ名
               </span>
-              <span id="char-counter" class="text-[11px] text-stone-500 font-mono flex-shrink-0">0 文字</span>
+              <span id="char-counter" class="text-[11px] text-stone-400 font-mono whitespace-nowrap flex-shrink-0">0字</span>
             </div>
 
             <!-- 作成した写真テーマを貼り付けるボタン -->
-            <button id="open-paste-theme-btn" class="flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-900 hover:bg-stone-800 active:scale-95 text-white text-xs font-semibold shadow-sm transition">
-              <i data-lucide="clipboard-paste" class="w-3.5 h-3.5 text-amber-300"></i>
-              <span>テーマを貼り付け</span>
+            <button id="open-paste-theme-btn" class="flex-shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-stone-900 hover:bg-stone-800 active:scale-95 text-white text-[11px] font-semibold shadow-sm transition whitespace-nowrap">
+              <i data-lucide="clipboard-paste" class="w-3.5 h-3.5 text-amber-300 flex-shrink-0"></i>
+              <span>テーマ貼付</span>
             </button>
           </div>
 
           <!-- 貼り付けられた写真テーマプレビュー（選択中タブに添付がある場合表示） -->
-          <div id="attached-theme-preview" class="hidden mb-2.5 p-2.5 bg-amber-50/70 border border-amber-200/80 rounded-xl flex items-center gap-3 relative">
-            <img id="attached-theme-img" src="" alt="添付写真" class="w-14 h-14 object-cover rounded-lg border border-amber-200 flex-shrink-0 bg-stone-200">
+          <div id="attached-theme-preview" class="hidden mb-2.5 p-2.5 bg-amber-50/70 border border-amber-200/80 rounded-xl flex items-center gap-2.5 relative flex-shrink-0">
+            <img id="attached-theme-img" src="" alt="添付写真" class="w-12 h-12 object-cover rounded-lg border border-amber-200 flex-shrink-0 bg-stone-200">
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-1">
-                <span class="text-[10px] font-bold text-amber-900 bg-amber-200/60 px-1.5 py-0.5 rounded">貼り付け済みテーマ</span>
+                <span class="text-[10px] font-bold text-amber-900 bg-amber-200/60 px-1.5 py-0.5 rounded whitespace-nowrap">貼付済テーマ</span>
               </div>
               <p id="attached-theme-title" class="text-xs font-bold text-stone-800 truncate mt-0.5"></p>
-              <p id="attached-theme-comment" class="text-[11px] text-stone-600 line-clamp-1"></p>
+              <p id="attached-theme-comment" class="text-[11px] text-stone-600 truncate"></p>
             </div>
-            <button id="remove-attached-theme-btn" class="p-1.5 text-stone-500 hover:text-red-600 rounded-lg hover:bg-white/80 transition" title="添付を解除">
+            <button id="remove-attached-theme-btn" class="p-1.5 text-stone-500 hover:text-red-600 rounded-lg hover:bg-white/80 transition flex-shrink-0" title="添付を解除">
               <i data-lucide="x" class="w-4 h-4"></i>
             </button>
           </div>
@@ -210,13 +214,13 @@
         </div>
 
         <!-- 下部ナビゲーション（前へ/次へテーマ移動ボタン） -->
-        <div class="px-5 py-3 border-t border-stone-100 bg-stone-50 flex items-center justify-between text-xs text-stone-500">
-          <button id="prev-tab-btn" class="flex items-center gap-1 py-1.5 px-3 rounded-lg hover:bg-stone-200/60 disabled:opacity-30 disabled:pointer-events-none transition font-medium">
-            <i data-lucide="chevron-left" class="w-4 h-4"></i> 前のテーマ
+        <div class="px-4 py-2.5 border-t border-stone-100 bg-stone-50 flex items-center justify-between text-xs text-stone-500 flex-shrink-0">
+          <button id="prev-tab-btn" class="flex items-center gap-1 py-1.5 px-2.5 rounded-lg hover:bg-stone-200/60 disabled:opacity-30 disabled:pointer-events-none transition font-medium whitespace-nowrap">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i> 前へ
           </button>
-          <span id="theme-index-indicator" class="font-medium text-stone-600">1 / 3</span>
-          <button id="next-tab-btn" class="flex items-center gap-1 py-1.5 px-3 rounded-lg hover:bg-stone-200/60 disabled:opacity-30 disabled:pointer-events-none transition font-medium">
-            次のテーマ <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          <span id="theme-index-indicator" class="font-medium text-stone-600 whitespace-nowrap">1 / 3</span>
+          <button id="next-tab-btn" class="flex items-center gap-1 py-1.5 px-2.5 rounded-lg hover:bg-stone-200/60 disabled:opacity-30 disabled:pointer-events-none transition font-medium whitespace-nowrap">
+            次へ <i data-lucide="chevron-right" class="w-4 h-4"></i>
           </button>
         </div>
 
@@ -232,7 +236,7 @@
       <div id="photo-theme-card" class="modal-content relative bg-white w-full max-w-md mx-auto h-[88vh] max-h-[820px] rounded-t-[28px] shadow-2xl flex flex-col pointer-events-auto transform translate-y-full opacity-0 overflow-hidden border-t border-stone-200">
         
         <!-- 上部バー -->
-        <div class="px-5 pt-3 pb-3 border-b border-stone-100 flex flex-col">
+        <div class="px-5 pt-3 pb-3 border-b border-stone-100 flex flex-col flex-shrink-0">
           <div class="w-10 h-1 bg-stone-300 rounded-full mx-auto mb-3"></div>
           <div class="flex items-center justify-between">
             <div>
@@ -409,7 +413,6 @@
   <script>
     /* =========================================================
        0. iPhoneホーム画面用 ゴルフアイコン動的生成 (180x180 PNG)
-       外部ファイル不要のワンソース構成でapple-touch-iconに適用
        ========================================================= */
     function generateGolfAppIcon() {
       try {
@@ -419,7 +422,7 @@
         canvas.height = size;
         const ctx = canvas.getContext('2d');
 
-        // 1. 背景グラデーション（クリーム〜アンバー）
+        // 1. 背景グラデーション
         const bgGrad = ctx.createLinearGradient(0, 0, size, size);
         bgGrad.addColorStop(0, '#FEF3C7');
         bgGrad.addColorStop(0.55, '#F59E0B');
@@ -427,7 +430,7 @@
         ctx.fillStyle = bgGrad;
         ctx.fillRect(0, 0, size, size);
 
-        // 上部の柔らかなハイライト
+        // ハイライト
         const glowGrad = ctx.createRadialGradient(45, 45, 5, 45, 45, 110);
         glowGrad.addColorStop(0, 'rgba(255, 255, 255, 0.45)');
         glowGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
@@ -444,7 +447,6 @@
         ctx.strokeStyle = '#334155';
         ctx.stroke();
 
-        // シャフトの金属光沢
         ctx.beginPath();
         ctx.moveTo(159, 16);
         ctx.lineTo(124, 91);
@@ -452,7 +454,7 @@
         ctx.strokeStyle = '#CBD5E1';
         ctx.stroke();
 
-        // ソケット（ネック部分）
+        // ソケット
         ctx.beginPath();
         ctx.moveTo(132, 80);
         ctx.lineTo(121, 102);
@@ -460,7 +462,6 @@
         ctx.strokeStyle = '#0F172A';
         ctx.stroke();
 
-        // ソケットのシルバーリング
         ctx.beginPath();
         ctx.moveTo(129, 86);
         ctx.lineTo(126, 92);
@@ -469,7 +470,7 @@
         ctx.stroke();
         ctx.restore();
 
-        // 3. クラブヘッド（アイアン・ウェッジ風シルエット）
+        // 3. クラブヘッド
         ctx.save();
         ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
         ctx.shadowBlur = 10;
@@ -495,7 +496,7 @@
         ctx.fillStyle = '#475569';
         ctx.fill();
 
-        // フェースのスコアライン（溝）
+        // スコアライン
         ctx.strokeStyle = '#94A3B8';
         ctx.lineWidth = 2.2;
         ctx.lineCap = 'round';
@@ -506,7 +507,7 @@
           ctx.stroke();
         });
 
-        // 4. ゴルフボール（立体グラデーション＋ディンプル）
+        // 4. ゴルフボール
         const bx = 84;
         const by = 114;
         const br = 29;
@@ -527,7 +528,7 @@
         ctx.fill();
         ctx.restore();
 
-        // ディンプル（くぼみ）描画
+        // ディンプル
         ctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
         const dimples = [
           [-10, -12], [0, -14], [10, -11],
@@ -554,11 +555,10 @@
       }
     }
 
-    // DOM構築前でも即座にアイコンを生成
     generateGolfAppIcon();
 
     /* =========================================================
-       1. IndexedDB データベース管理 (バージョン2: 写真テーマストア追加)
+       1. IndexedDB データベース管理
        ========================================================= */
     const DB_NAME = 'FlexibleDiaryDB';
     const DB_VERSION = 2;
@@ -566,7 +566,6 @@
     const STORE_SETTINGS = 'settings';
     const STORE_PHOTO_THEMES = 'photo_themes';
 
-    // デフォルトのタブリスト
     const DEFAULT_THEMES = [
       '今日あった出来事',
       '心に残った言葉・思考',
@@ -581,16 +580,13 @@
 
         request.onupgradeneeded = (event) => {
           const database = event.target.result;
-          // 日記エントリーストア
           if (!database.objectStoreNames.contains(STORE_ENTRIES)) {
             const entryStore = database.createObjectStore(STORE_ENTRIES, { keyPath: 'id' });
             entryStore.createIndex('createdAt', 'createdAt', { unique: false });
           }
-          // 設定ストア
           if (!database.objectStoreNames.contains(STORE_SETTINGS)) {
             database.createObjectStore(STORE_SETTINGS, { keyPath: 'key' });
           }
-          // 写真付きテーマストア
           if (!database.objectStoreNames.contains(STORE_PHOTO_THEMES)) {
             const ptStore = database.createObjectStore(STORE_PHOTO_THEMES, { keyPath: 'id' });
             ptStore.createIndex('createdAt', 'createdAt', { unique: false });
@@ -609,7 +605,6 @@
       });
     }
 
-    // タブ設定の取得
     async function loadThemes() {
       return new Promise((resolve) => {
         if (!db) return resolve(DEFAULT_THEMES);
@@ -628,7 +623,6 @@
       });
     }
 
-    // タブ設定の保存
     async function saveThemesToDB(themes) {
       return new Promise((resolve, reject) => {
         const transaction = db.transaction([STORE_SETTINGS], 'readwrite');
@@ -640,7 +634,6 @@
       });
     }
 
-    // 写真付きテーマの全取得
     async function getAllPhotoThemes() {
       return new Promise((resolve) => {
         if (!db) return resolve([]);
@@ -657,7 +650,6 @@
       });
     }
 
-    // 写真付きテーマの保存
     async function savePhotoThemeToDB(item) {
       return new Promise((resolve, reject) => {
         const transaction = db.transaction([STORE_PHOTO_THEMES], 'readwrite');
@@ -669,7 +661,6 @@
       });
     }
 
-    // 写真付きテーマの削除
     async function deletePhotoThemeFromDB(id) {
       return new Promise((resolve, reject) => {
         const transaction = db.transaction([STORE_PHOTO_THEMES], 'readwrite');
@@ -681,7 +672,6 @@
       });
     }
 
-    // すべての日記を取得
     async function getAllEntries() {
       return new Promise((resolve) => {
         if (!db) return resolve([]);
@@ -698,7 +688,6 @@
       });
     }
 
-    // 日記の保存
     async function saveEntryToDB(entry) {
       return new Promise((resolve, reject) => {
         const transaction = db.transaction([STORE_ENTRIES], 'readwrite');
@@ -710,7 +699,6 @@
       });
     }
 
-    // 日記の削除
     async function deleteEntryFromDB(id) {
       return new Promise((resolve, reject) => {
         const transaction = db.transaction([STORE_ENTRIES], 'readwrite');
@@ -727,14 +715,11 @@
        ========================================================= */
     let currentThemes = [...DEFAULT_THEMES];
     let currentActiveThemeIndex = 0;
-    let temporaryThemeContents = {}; // { 'タブ名': '入力値' }
-    let temporaryAttachedThemes = {}; // { 'タブ名': { id, title, comment, imageData } }
+    let temporaryThemeContents = {};
+    let temporaryAttachedThemes = {};
     let editingEntryId = null;
-
-    // 写真アップロード一時データ
     let currentUploadedImageData = '';
 
-    // カスタム確認ダイアログ
     function showConfirmDialog(title, desc) {
       return new Promise((resolve) => {
         const modal = document.getElementById('confirm-modal');
@@ -759,7 +744,6 @@
       });
     }
 
-    // 画像リサイズ圧縮（IndexedDB容量節約のため最大幅800pxのJPEGに変換）
     function resizeImageFile(file, maxWidth = 800, quality = 0.8) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -791,7 +775,6 @@
       });
     }
 
-    // 日付フォーマット関数
     function formatDate(dateObj) {
       const d = new Date(dateObj);
       const year = d.getFullYear();
@@ -802,13 +785,12 @@
       const hours = ('0' + d.getHours()).slice(-2);
       const minutes = ('0' + d.getMinutes()).slice(-2);
       return {
-        formattedDate: `${year}.${month}.${day} (${dayOfWeek})`,
+        formattedDate: `${year}.${month}.${day}(${dayOfWeek})`,
         formattedTime: `${hours}:${minutes}`,
         iso: d.toISOString()
       };
     }
 
-    // トースト表示
     function showToast(message) {
       const toast = document.getElementById('toast');
       const msg = document.getElementById('toast-message');
@@ -822,7 +804,6 @@
       }, 2200);
     }
 
-    // HTMLエスケープ
     function escapeHtml(str) {
       if (!str) return '';
       return String(str).replace(/[&<>"']/g, function (m) {
@@ -837,7 +818,7 @@
     }
 
     /* =========================================================
-       3. タイムライン描画
+       3. タイムライン描画（カードタップで修正画面へ遷移・編集アイコン廃止）
        ========================================================= */
     async function renderTimeline() {
       const entries = await getAllEntries();
@@ -857,7 +838,8 @@
 
       entries.forEach(entry => {
         const card = document.createElement('div');
-        card.className = "bg-white border border-stone-200/90 rounded-2xl p-4 shadow-sm hover:shadow-md transition-shadow duration-200 relative";
+        // カード全体をタップ可能にし、タップ時のフィードバックを付与
+        card.className = "bg-white border border-stone-200/90 rounded-2xl p-4 shadow-sm hover:shadow-md active:scale-[0.99] active:bg-stone-50/80 transition-all duration-150 relative cursor-pointer";
         
         let themesHtml = '';
         const allKeys = new Set([
@@ -877,8 +859,8 @@
                   ${attached.imageData ? `<img src="${attached.imageData}" alt="${escapeHtml(attached.title)}" class="w-full max-h-56 object-cover bg-stone-200">` : ''}
                   <div class="p-2.5">
                     <div class="flex items-center gap-1.5">
-                      <span class="text-[10px] font-bold text-amber-900 bg-amber-100/80 px-1.5 py-0.5 rounded">テーマ</span>
-                      <span class="text-xs font-bold text-stone-800">${escapeHtml(attached.title)}</span>
+                      <span class="text-[10px] font-bold text-amber-900 bg-amber-100/80 px-1.5 py-0.5 rounded whitespace-nowrap">テーマ</span>
+                      <span class="text-xs font-bold text-stone-800 truncate">${escapeHtml(attached.title)}</span>
                     </div>
                     ${attached.comment ? `<p class="text-xs text-stone-600 mt-1 whitespace-pre-wrap">${escapeHtml(attached.comment)}</p>` : ''}
                   </div>
@@ -904,33 +886,32 @@
 
         const dateMeta = formatDate(entry.createdAt);
 
+        // 編集アイコンを削除し、削除ボタンのみ右上に配置
         card.innerHTML = `
-          <div class="flex items-center justify-between pb-1.5">
+          <div class="flex items-center justify-between pb-1">
             <div class="flex items-center gap-2">
               <span class="text-xs font-bold text-stone-800">${dateMeta.formattedDate}</span>
-              <span class="text-[11px] text-stone-600">${dateMeta.formattedTime}</span>
+              <span class="text-[11px] text-stone-500">${dateMeta.formattedTime}</span>
             </div>
-            <div class="flex items-center space-x-1">
-              <button class="edit-btn p-1.5 text-stone-600 hover:text-amber-800 rounded-lg hover:bg-stone-50" title="編集">
-                <i data-lucide="edit-3" class="w-4 h-4"></i>
-              </button>
-              <button class="delete-btn p-1.5 text-stone-600 hover:text-red-500 rounded-lg hover:bg-red-50" title="削除">
-                <i data-lucide="trash-2" class="w-4 h-4"></i>
-              </button>
-            </div>
+            <button class="delete-btn p-1.5 -mr-1 text-stone-400 hover:text-red-500 active:bg-red-50 rounded-lg transition-colors" title="削除">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
           </div>
           <div class="mt-1">
             ${themesHtml}
           </div>
         `;
 
-        // 編集ボタン
-        card.querySelector('.edit-btn').addEventListener('click', () => {
+        // カード全体をタップしたら修正画面を開く
+        card.addEventListener('click', (e) => {
+          // 削除ボタンのタップ時は編集モーダルを開かない
+          if (e.target.closest('.delete-btn')) return;
           openWriteModal(entry);
         });
 
         // 削除ボタン
-        card.querySelector('.delete-btn').addEventListener('click', async () => {
+        card.querySelector('.delete-btn').addEventListener('click', async (e) => {
+          e.stopPropagation();
           const ok = await showConfirmDialog('日記の削除', 'この日記を削除しますか？');
           if (ok) {
             await deleteEntryFromDB(entry.id);
@@ -995,7 +976,6 @@
       clearBtn.classList.add('hidden');
     }
 
-    // 保存済みマイテーマ一覧の描画
     async function renderSavedPhotoThemes() {
       const list = await getAllPhotoThemes();
       const container = document.getElementById('saved-photo-themes-list');
@@ -1063,7 +1043,7 @@
       const badge = document.getElementById('current-date-badge');
       if (existingEntry) {
         const meta = formatDate(existingEntry.createdAt);
-        badge.textContent = `${meta.formattedDate} の編集`;
+        badge.textContent = `${meta.formattedDate} 編集`;
       } else {
         const meta = formatDate(new Date());
         badge.textContent = meta.formattedDate;
@@ -1109,7 +1089,7 @@
 
       currentThemes.forEach((theme, index) => {
         const tabBtn = document.createElement('button');
-        tabBtn.className = `px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all duration-200 border flex items-center gap-1.5`;
+        tabBtn.className = `px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all duration-200 border flex items-center gap-1.5 flex-shrink-0`;
         tabBtn.setAttribute('data-tab-index', index);
         tabBtn.innerHTML = `<span>${escapeHtml(theme)}</span>`;
         
@@ -1124,8 +1104,8 @@
         textareaWrapper.className = `w-full h-full absolute inset-0 flex flex-col transition-opacity duration-200 ${index === currentActiveThemeIndex ? 'opacity-100 z-10' : 'opacity-0 pointer-events-none z-0'}`;
 
         const textarea = document.createElement('textarea');
-        textarea.className = "w-full flex-1 p-4 bg-stone-50/70 border border-stone-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-800/20 focus:border-amber-800 text-stone-800 placeholder-stone-400 text-base leading-relaxed resize-none shadow-inner transition";
-        textarea.placeholder = `「${theme}」について気楽に書いてみましょう...\n右上の「テーマを貼り付け」から写真付きテーマも挿入できます`;
+        textarea.className = "w-full flex-1 p-3.5 bg-stone-50/70 border border-stone-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-800/20 focus:border-amber-800 text-stone-800 placeholder-stone-400 text-base leading-relaxed resize-none shadow-inner transition";
+        textarea.placeholder = `「${theme}」について気楽に書いてみましょう...\n右上の「テーマ貼付」から写真付きテーマも挿入できます`;
         textarea.value = temporaryThemeContents[theme] || '';
 
         textarea.addEventListener('input', (e) => {
@@ -1140,7 +1120,6 @@
       switchThemeTab(currentActiveThemeIndex);
     }
 
-    // 選択中タブに添付されているテーマプレビューを更新
     function updateAttachedThemePreview() {
       const activeThemeName = currentThemes[currentActiveThemeIndex];
       const attached = temporaryAttachedThemes[activeThemeName];
@@ -1171,10 +1150,10 @@
       const tabs = document.querySelectorAll('#theme-tabs-nav button');
       tabs.forEach((tab, i) => {
         if (i === targetIndex) {
-          tab.className = "px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all duration-200 border bg-stone-900 text-white border-stone-900 shadow-sm";
+          tab.className = "px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all duration-200 border bg-stone-900 text-white border-stone-900 shadow-sm flex-shrink-0";
           tab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
         } else {
-          tab.className = "px-3.5 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all duration-200 border bg-white text-stone-600 border-stone-200 hover:bg-stone-100";
+          tab.className = "px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all duration-200 border bg-white text-stone-600 border-stone-200 hover:bg-stone-100 flex-shrink-0";
         }
       });
 
@@ -1203,10 +1182,9 @@
 
     function updateCharCount(text) {
       const counter = document.getElementById('char-counter');
-      counter.textContent = `${(text || '').length} 文字`;
+      counter.textContent = `${(text || '').length}字`;
     }
 
-    // テーマ貼り付けピッカーを開く
     async function openPastePickerModal() {
       const list = await getAllPhotoThemes();
       const container = document.getElementById('paste-picker-list');
@@ -1273,11 +1251,9 @@
       }, 250);
     }
 
-    // 選択した写真付きテーマを現在開いている日記タブに貼り付ける
     function applyThemeToCurrentDiaryTab(themeItem) {
       const activeTabName = currentThemes[currentActiveThemeIndex];
       
-      // 添付データとして保持（写真・タイトル・コメント）
       temporaryAttachedThemes[activeTabName] = {
         id: themeItem.id,
         title: themeItem.title,
@@ -1285,7 +1261,6 @@
         imageData: themeItem.imageData
       };
 
-      // テキストエリアにもテーマ見出しとコメントを追記（編集しやすくする）
       const wrapper = document.getElementById(`theme-textarea-wrapper-${currentActiveThemeIndex}`);
       if (wrapper) {
         const ta = wrapper.querySelector('textarea');
@@ -1299,7 +1274,6 @@
       showToast(`「${themeItem.title}」を貼り付けました`);
     }
 
-    // 日記の保存処理
     async function handleSaveDiary() {
       let hasContent = false;
       currentThemes.forEach((theme, index) => {
@@ -1443,7 +1417,6 @@
        7. イベントリスナー初期化 & 起動
        ========================================================= */
     document.addEventListener('DOMContentLoaded', async () => {
-      // アイコンプレビュー画像にも確実に反映
       generateGolfAppIcon();
       lucide.createIcons();
 
@@ -1456,7 +1429,7 @@
 
       await renderTimeline();
 
-      // ヘッダー：テーマボタン（写真＆コメント登録画面）
+      // ヘッダー：テーマボタン
       document.getElementById('open-photo-theme-btn').addEventListener('click', openPhotoThemeModal);
       document.getElementById('close-photo-theme-btn').addEventListener('click', closePhotoThemeModal);
       document.getElementById('photo-theme-backdrop').addEventListener('click', closePhotoThemeModal);
@@ -1531,7 +1504,7 @@
       document.getElementById('write-modal-backdrop').addEventListener('click', closeWriteModal);
       document.getElementById('save-diary-btn').addEventListener('click', handleSaveDiary);
 
-      // 日記を書くモード内：テーマを貼り付け
+      // テーマを貼り付け
       document.getElementById('open-paste-theme-btn').addEventListener('click', openPastePickerModal);
       document.getElementById('close-paste-picker-btn').addEventListener('click', closePastePickerModal);
       document.getElementById('paste-picker-backdrop').addEventListener('click', closePastePickerModal);
@@ -1544,7 +1517,7 @@
         showToast('添付を解除しました');
       });
 
-      // タブナビゲーション (前へ/次へ)
+      // タブナビゲーション
       document.getElementById('prev-tab-btn').addEventListener('click', () => {
         switchThemeTab(currentActiveThemeIndex - 1);
       });
