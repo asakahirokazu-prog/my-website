@@ -228,7 +228,7 @@
     </div>
 
     <!-- ============================================== -->
-    <!-- 2. テーマ作成・管理モーダル (写真取り込み＆コメント) -->
+    <!-- 2. テーマ作成・編集・管理モーダル (写真取り込み＆コメント) -->
     <!-- ============================================== -->
     <div id="photo-theme-modal" class="fixed inset-0 z-50 hidden flex-col justify-end pointer-events-none">
       <div id="photo-theme-backdrop" class="modal-backdrop absolute inset-0 bg-stone-900/40 backdrop-blur-sm opacity-0 pointer-events-auto"></div>
@@ -240,8 +240,8 @@
           <div class="w-10 h-1 bg-stone-300 rounded-full mx-auto mb-3"></div>
           <div class="flex items-center justify-between">
             <div>
-              <h2 class="text-base font-bold text-stone-900">マイテーマ作成</h2>
-              <p class="text-[11px] text-stone-500">写真を取り込んでコメントを残せます</p>
+              <h2 class="text-base font-bold text-stone-900">マイテーマ作成・編集</h2>
+              <p class="text-[11px] text-stone-500">写真やURL付きコメントを登録・修正できます</p>
             </div>
             <button id="close-photo-theme-btn" class="p-2 rounded-full text-stone-500 hover:bg-stone-100">
               <i data-lucide="x" class="w-5 h-5"></i>
@@ -250,13 +250,17 @@
         </div>
 
         <!-- スクロール領域 -->
-        <div class="flex-1 overflow-y-auto p-5 space-y-5">
-          <!-- 新規作成フォーム -->
-          <div class="bg-stone-50 border border-stone-200/90 rounded-2xl p-4 space-y-3.5">
+        <div id="photo-theme-scroll-area" class="flex-1 overflow-y-auto p-5 space-y-5">
+          <!-- 新規作成・編集フォーム -->
+          <div id="photo-theme-form-box" class="bg-stone-50 border border-stone-200/90 rounded-2xl p-4 space-y-3.5 transition-colors">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-amber-900 flex items-center gap-1.5">
+              <span id="photo-theme-form-heading" class="text-xs font-bold text-amber-900 flex items-center gap-1.5">
                 <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> 新しいテーマを登録
               </span>
+              <!-- 編集モード時のキャンセルボタン -->
+              <button id="cancel-edit-photo-theme-btn" type="button" class="hidden text-[11px] font-semibold text-stone-500 hover:text-stone-800 bg-white border border-stone-200 px-2.5 py-1 rounded-lg transition">
+                編集をやめる
+              </button>
             </div>
 
             <!-- 写真選択エリア -->
@@ -280,27 +284,27 @@
             <!-- テーマタイトル -->
             <div>
               <label class="block text-[11px] font-semibold text-stone-600 mb-1">テーマ名（見出し）</label>
-              <input type="text" id="photo-theme-title-input" maxlength="30" placeholder="例：スイング改善ポイント、ドライバー軌道..." class="w-full px-3.5 py-2.5 bg-white border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-800/20 focus:border-amber-800">
+              <input type="text" id="photo-theme-title-input" maxlength="30" placeholder="例：スイング改善ポイント、参考動画メモ..." class="w-full px-3.5 py-2.5 bg-white border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-800/20 focus:border-amber-800">
             </div>
 
             <!-- コメント入力 -->
             <div>
-              <label class="block text-[11px] font-semibold text-stone-600 mb-1">コメント・メモ</label>
-              <textarea id="photo-theme-comment-input" rows="3" placeholder="写真についての気づきやコメントを入力..." class="w-full px-3.5 py-2.5 bg-white border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-800/20 focus:border-amber-800 resize-none"></textarea>
+              <label class="block text-[11px] font-semibold text-stone-600 mb-1">コメント・メモ（URLも貼り付け可）</label>
+              <textarea id="photo-theme-comment-input" rows="3" placeholder="写真についての気づきや参考URLなどを入力..." class="w-full px-3.5 py-2.5 bg-white border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-800/20 focus:border-amber-800 resize-none"></textarea>
             </div>
 
             <button id="save-photo-theme-btn" class="w-full py-3 bg-amber-800 hover:bg-amber-900 active:scale-[0.99] text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
               <i data-lucide="check" class="w-4 h-4"></i>
-              <span>このテーマを保存する</span>
+              <span id="save-photo-theme-btn-text">このテーマを保存する</span>
             </button>
           </div>
 
           <!-- 保存済みマイテーマ一覧 -->
           <div>
-            <h3 class="text-xs font-bold text-stone-600 mb-2.5 flex items-center justify-between">
-              <span>保存済みのテーマ一覧</span>
+            <div class="flex items-center justify-between mb-2.5">
+              <h3 class="text-xs font-bold text-stone-600">保存済みのテーマ一覧 <span class="font-normal text-[10px] text-stone-400">（タップで修正）</span></h3>
               <span id="saved-photo-themes-count" class="text-[11px] font-normal text-stone-400">0件</span>
-            </h3>
+            </div>
             <div id="saved-photo-themes-list" class="space-y-2.5">
               <!-- JSで動的生成 -->
             </div>
@@ -718,7 +722,11 @@
     let temporaryThemeContents = {};
     let temporaryAttachedThemes = {};
     let editingEntryId = null;
+    
+    // マイテーマ作成・編集用状態
     let currentUploadedImageData = '';
+    let editingPhotoThemeId = null;
+    let editingPhotoThemeCreatedAt = null;
 
     function showConfirmDialog(title, desc) {
       return new Promise((resolve) => {
@@ -817,8 +825,29 @@
       });
     }
 
+    /**
+     * テキスト内のURL（http:// または https://）を検出し、
+     * 安全にエスケープした上でタップ可能な <a> リンクに変換する
+     */
+    function linkifyText(str) {
+      if (!str) return '';
+      // URLパターンにマッチさせる（空白・全角スペース・改行・括弧・引用符などを区切りとする）
+      const urlRegex = /(https?:\/\/[^\s<>"'「」『』（）()【】\[\]]+)/g;
+      const parts = String(str).split(urlRegex);
+
+      return parts.map((part, index) => {
+        // splitにキャプチャグループを使うと奇数インデックスがマッチしたURLになる
+        if (index % 2 === 1) {
+          const safeUrl = escapeHtml(part);
+          return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="auto-link text-amber-800 underline decoration-amber-600/60 hover:text-amber-950 font-medium break-all">${safeUrl}</a>`;
+        } else {
+          return escapeHtml(part);
+        }
+      }).join('');
+    }
+
     /* =========================================================
-       3. タイムライン描画（カードタップで修正画面へ遷移・編集アイコン廃止）
+       3. タイムライン描画（URL自動リンク＆カードタップで編集）
        ========================================================= */
     async function renderTimeline() {
       const entries = await getAllEntries();
@@ -838,7 +867,6 @@
 
       entries.forEach(entry => {
         const card = document.createElement('div');
-        // カード全体をタップ可能にし、タップ時のフィードバックを付与
         card.className = "bg-white border border-stone-200/90 rounded-2xl p-4 shadow-sm hover:shadow-md active:scale-[0.99] active:bg-stone-50/80 transition-all duration-150 relative cursor-pointer";
         
         let themesHtml = '';
@@ -862,7 +890,7 @@
                       <span class="text-[10px] font-bold text-amber-900 bg-amber-100/80 px-1.5 py-0.5 rounded whitespace-nowrap">テーマ</span>
                       <span class="text-xs font-bold text-stone-800 truncate">${escapeHtml(attached.title)}</span>
                     </div>
-                    ${attached.comment ? `<p class="text-xs text-stone-600 mt-1 whitespace-pre-wrap">${escapeHtml(attached.comment)}</p>` : ''}
+                    ${attached.comment ? `<p class="text-xs text-stone-600 mt-1 whitespace-pre-wrap">${linkifyText(attached.comment)}</p>` : ''}
                   </div>
                 </div>
               `;
@@ -874,7 +902,7 @@
                   ${escapeHtml(tName)}
                 </span>
                 ${attachedCardHtml}
-                ${val && val.trim() !== '' ? `<p class="text-sm text-stone-700 whitespace-pre-wrap leading-relaxed">${escapeHtml(val)}</p>` : ''}
+                ${val && val.trim() !== '' ? `<p class="text-sm text-stone-700 whitespace-pre-wrap leading-relaxed">${linkifyText(val)}</p>` : ''}
               </div>
             `;
           }
@@ -886,7 +914,6 @@
 
         const dateMeta = formatDate(entry.createdAt);
 
-        // 編集アイコンを削除し、削除ボタンのみ右上に配置
         card.innerHTML = `
           <div class="flex items-center justify-between pb-1">
             <div class="flex items-center gap-2">
@@ -902,10 +929,9 @@
           </div>
         `;
 
-        // カード全体をタップしたら修正画面を開く
+        // カード全体をタップしたら修正画面を開く（リンクや削除ボタンタップ時は除外）
         card.addEventListener('click', (e) => {
-          // 削除ボタンのタップ時は編集モーダルを開かない
-          if (e.target.closest('.delete-btn')) return;
+          if (e.target.closest('.delete-btn') || e.target.closest('a')) return;
           openWriteModal(entry);
         });
 
@@ -927,7 +953,7 @@
     }
 
     /* =========================================================
-       4. 写真＆コメント付きテーマ作成モーダル
+       4. 写真＆コメント付きテーマ作成・修正モーダル
        ========================================================= */
     async function openPhotoThemeModal() {
       resetPhotoThemeForm();
@@ -957,14 +983,27 @@
       setTimeout(() => {
         modal.classList.add('hidden');
         modal.classList.remove('flex');
+        resetPhotoThemeForm();
       }, 300);
     }
 
     function resetPhotoThemeForm() {
+      editingPhotoThemeId = null;
+      editingPhotoThemeCreatedAt = null;
       currentUploadedImageData = '';
+
       document.getElementById('theme-photo-input').value = '';
       document.getElementById('photo-theme-title-input').value = '';
       document.getElementById('photo-theme-comment-input').value = '';
+
+      // フォーム外観を「新規登録」モードに戻す
+      const formBox = document.getElementById('photo-theme-form-box');
+      formBox.classList.remove('bg-amber-50/70', 'border-amber-300');
+      formBox.classList.add('bg-stone-50', 'border-stone-200/90');
+
+      document.getElementById('photo-theme-form-heading').innerHTML = `<i data-lucide="sparkles" class="w-3.5 h-3.5"></i> 新しいテーマを登録`;
+      document.getElementById('cancel-edit-photo-theme-btn').classList.add('hidden');
+      document.getElementById('save-photo-theme-btn-text').textContent = 'このテーマを保存する';
 
       const previewImg = document.getElementById('photo-preview-img');
       const placeholder = document.getElementById('photo-placeholder');
@@ -974,6 +1013,53 @@
       previewImg.classList.add('hidden');
       placeholder.classList.remove('hidden');
       clearBtn.classList.add('hidden');
+
+      lucide.createIcons();
+    }
+
+    /**
+     * 既存のマイテーマをフォームに読み込んで編集モードにする
+     */
+    function startEditPhotoTheme(item) {
+      editingPhotoThemeId = item.id;
+      editingPhotoThemeCreatedAt = item.createdAt;
+      currentUploadedImageData = item.imageData || '';
+
+      document.getElementById('photo-theme-title-input').value = item.title || '';
+      document.getElementById('photo-theme-comment-input').value = item.comment || '';
+
+      const previewImg = document.getElementById('photo-preview-img');
+      const placeholder = document.getElementById('photo-placeholder');
+      const clearBtn = document.getElementById('clear-photo-btn');
+
+      if (currentUploadedImageData) {
+        previewImg.src = currentUploadedImageData;
+        previewImg.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+        clearBtn.classList.remove('hidden');
+      } else {
+        previewImg.src = '';
+        previewImg.classList.add('hidden');
+        placeholder.classList.remove('hidden');
+        clearBtn.classList.add('hidden');
+      }
+
+      // フォーム外観を「編集中」モードに変更
+      const formBox = document.getElementById('photo-theme-form-box');
+      formBox.classList.remove('bg-stone-50', 'border-stone-200/90');
+      formBox.classList.add('bg-amber-50/70', 'border-amber-300');
+
+      document.getElementById('photo-theme-form-heading').innerHTML = `<i data-lucide="edit-3" class="w-3.5 h-3.5"></i> テーマを修正中`;
+      document.getElementById('cancel-edit-photo-theme-btn').classList.remove('hidden');
+      document.getElementById('save-photo-theme-btn-text').textContent = '修正内容を保存する';
+
+      lucide.createIcons();
+
+      // フォーム位置までスムーズにスクロール
+      const scrollArea = document.getElementById('photo-theme-scroll-area');
+      if (scrollArea) {
+        scrollArea.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     }
 
     async function renderSavedPhotoThemes() {
@@ -995,25 +1081,45 @@
 
       list.forEach(item => {
         const el = document.createElement('div');
-        el.className = "bg-white border border-stone-200 rounded-2xl p-3 flex items-center gap-3 shadow-sm";
+        const isEditingThis = (editingPhotoThemeId === item.id);
+        el.className = `bg-white border ${isEditingThis ? 'border-amber-400 ring-2 ring-amber-400/20' : 'border-stone-200'} rounded-2xl p-3 flex items-start gap-3 shadow-sm hover:border-amber-300 active:bg-stone-50 transition cursor-pointer`;
+        
         el.innerHTML = `
           ${item.imageData 
-            ? `<img src="${item.imageData}" alt="${escapeHtml(item.title)}" class="w-16 h-16 rounded-xl object-cover flex-shrink-0 bg-stone-100 border border-stone-200/60">`
-            : `<div class="w-16 h-16 rounded-xl bg-amber-50 text-amber-800 flex items-center justify-center flex-shrink-0 border border-amber-200/60"><i data-lucide="image" class="w-6 h-6"></i></div>`
+            ? `<img src="${item.imageData}" alt="${escapeHtml(item.title)}" class="w-16 h-16 rounded-xl object-cover flex-shrink-0 bg-stone-100 border border-stone-200/60 mt-0.5">`
+            : `<div class="w-16 h-16 rounded-xl bg-amber-50 text-amber-800 flex items-center justify-center flex-shrink-0 border border-amber-200/60 mt-0.5"><i data-lucide="image" class="w-6 h-6"></i></div>`
           }
           <div class="flex-1 min-w-0">
-            <h4 class="text-xs font-bold text-stone-900 truncate">${escapeHtml(item.title)}</h4>
-            <p class="text-[11px] text-stone-600 line-clamp-2 mt-0.5 leading-snug">${escapeHtml(item.comment || '（コメントなし）')}</p>
+            <div class="flex items-center gap-1.5">
+              <h4 class="text-xs font-bold text-stone-900 truncate">${escapeHtml(item.title)}</h4>
+            </div>
+            <p class="text-[11px] text-stone-600 mt-1 whitespace-pre-wrap break-words leading-snug">${item.comment ? linkifyText(item.comment) : '<span class="text-stone-400">（コメントなし）</span>'}</p>
           </div>
-          <button class="delete-pt-btn p-2 text-stone-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition flex-shrink-0" title="削除">
-            <i data-lucide="trash-2" class="w-4 h-4"></i>
-          </button>
+          <div class="flex flex-col gap-1 flex-shrink-0">
+            <button class="edit-pt-btn p-1.5 text-stone-400 hover:text-amber-800 rounded-lg hover:bg-amber-50 transition" title="修正">
+              <i data-lucide="pencil" class="w-4 h-4"></i>
+            </button>
+            <button class="delete-pt-btn p-1.5 text-stone-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition" title="削除">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
         `;
 
-        el.querySelector('.delete-pt-btn').addEventListener('click', async () => {
+        // カード本体または修正ボタンタップで編集モードへ（URLリンクタップ時は外部へ飛ぶ）
+        el.addEventListener('click', (e) => {
+          if (e.target.closest('.delete-pt-btn') || e.target.closest('a')) return;
+          startEditPhotoTheme(item);
+          renderSavedPhotoThemes();
+        });
+
+        el.querySelector('.delete-pt-btn').addEventListener('click', async (e) => {
+          e.stopPropagation();
           const ok = await showConfirmDialog('テーマの削除', `「${item.title}」を削除しますか？`);
           if (ok) {
             await deletePhotoThemeFromDB(item.id);
+            if (editingPhotoThemeId === item.id) {
+              resetPhotoThemeForm();
+            }
             showToast('テーマを削除しました');
             renderSavedPhotoThemes();
           }
@@ -1434,6 +1540,12 @@
       document.getElementById('close-photo-theme-btn').addEventListener('click', closePhotoThemeModal);
       document.getElementById('photo-theme-backdrop').addEventListener('click', closePhotoThemeModal);
 
+      // 編集キャンセルボタン
+      document.getElementById('cancel-edit-photo-theme-btn').addEventListener('click', async () => {
+        resetPhotoThemeForm();
+        await renderSavedPhotoThemes();
+      });
+
       // 写真選択ドロップゾーン
       const photoInput = document.getElementById('theme-photo-input');
       document.getElementById('photo-dropzone').addEventListener('click', (e) => {
@@ -1472,7 +1584,7 @@
         document.getElementById('clear-photo-btn').classList.add('hidden');
       });
 
-      // 写真付きテーマ保存ボタン
+      // 写真付きテーマ保存・更新ボタン
       document.getElementById('save-photo-theme-btn').addEventListener('click', async () => {
         const title = document.getElementById('photo-theme-title-input').value.trim();
         const comment = document.getElementById('photo-theme-comment-input').value.trim();
@@ -1482,18 +1594,20 @@
           return;
         }
 
-        const newItem = {
-          id: 'pt_' + Date.now(),
+        const isUpdating = Boolean(editingPhotoThemeId);
+        const targetItem = {
+          id: editingPhotoThemeId || ('pt_' + Date.now()),
           title: title || '無題のテーマ',
           comment: comment,
           imageData: currentUploadedImageData,
-          createdAt: new Date().toISOString()
+          createdAt: editingPhotoThemeCreatedAt || new Date().toISOString(),
+          updatedAt: new Date().toISOString()
         };
 
-        await savePhotoThemeToDB(newItem);
+        await savePhotoThemeToDB(targetItem);
         resetPhotoThemeForm();
         await renderSavedPhotoThemes();
-        showToast('マイテーマを保存しました');
+        showToast(isUpdating ? 'テーマを修正しました' : 'マイテーマを保存しました');
       });
 
       // 日記を書くモーダル
