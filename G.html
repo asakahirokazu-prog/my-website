@@ -338,7 +338,7 @@
     </div>
 
     <!-- ============================================== -->
-    <!-- 4. タブ項目設定モーダル (1〜5個で自由に編集) -->
+    <!-- 4. タブ項目設定モーダル (1〜5個で自由に編集 ＋ ストレージ使用状況) -->
     <!-- ============================================== -->
     <div id="settings-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
       <div id="settings-modal-backdrop" class="modal-backdrop fixed inset-0 bg-stone-900/40 backdrop-blur-sm opacity-0"></div>
@@ -354,12 +354,21 @@
           </button>
         </div>
 
-        <!-- iPhoneホーム画面アイコンのプレビュー＆保存案内 -->
-        <div class="mb-4 p-3 bg-amber-50/70 border border-amber-200/80 rounded-2xl flex items-center gap-3">
-          <img id="icon-preview-img" src="" alt="iPhoneアイコン" class="w-12 h-12 rounded-[11px] shadow-sm border border-amber-200/80 flex-shrink-0 bg-amber-100">
-          <div class="flex-1 min-w-0">
-            <p class="text-xs font-bold text-stone-800">iPhoneホーム画面アイコン設定済</p>
-            <p class="text-[11px] text-stone-600 leading-snug mt-0.5">Safariの共有ボタン <span class="font-semibold">「ホーム画面に追加」</span> でゴルフアイコンが登録されます。</p>
+        <!-- 現在の割当領域と使用量 -->
+        <div class="mb-4 p-3.5 bg-stone-50 border border-stone-200/90 rounded-2xl">
+          <div class="flex items-center justify-between mb-1.5">
+            <div class="flex items-center gap-1.5 text-stone-700">
+              <i data-lucide="hard-drive" class="w-3.5 h-3.5 text-amber-800"></i>
+              <span class="text-xs font-bold">ストレージ使用状況</span>
+            </div>
+            <span id="storage-percent-text" class="text-[11px] font-mono font-bold text-amber-900 bg-amber-100/80 px-2 py-0.5 rounded-full">計測中...</span>
+          </div>
+          <div class="w-full h-2 bg-stone-200 rounded-full overflow-hidden mb-2">
+            <div id="storage-progress-bar" class="h-full bg-amber-700 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-stone-500 font-mono">
+            <span>使用量: <strong id="storage-usage-text" class="text-stone-800 font-semibold">-</strong></span>
+            <span>割当領域: <strong id="storage-quota-text" class="text-stone-800 font-semibold">-</strong></span>
           </div>
         </div>
 
@@ -549,11 +558,9 @@
         const dataUrl = canvas.toDataURL('image/png');
         const touchLink = document.getElementById('apple-touch-icon-link');
         const favLink = document.getElementById('favicon-link');
-        const previewImg = document.getElementById('icon-preview-img');
 
         if (touchLink) touchLink.href = dataUrl;
         if (favLink) favLink.href = dataUrl;
-        if (previewImg) previewImg.src = dataUrl;
       } catch (e) {
         console.error('Icon generation failed:', e);
       }
@@ -728,6 +735,62 @@
     let editingPhotoThemeId = null;
     let editingPhotoThemeCreatedAt = null;
 
+    function formatBytes(bytes) {
+      if (bytes === undefined || bytes === null || isNaN(bytes)) return '-';
+      if (bytes === 0) return '0 B';
+      const k = 1024;
+      const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      const val = bytes / Math.pow(k, i);
+      return `${val >= 100 ? val.toFixed(0) : val >= 10 ? val.toFixed(1) : val.toFixed(2)} ${sizes[i]}`;
+    }
+
+    async function updateStorageUsageUI() {
+      const usageEl = document.getElementById('storage-usage-text');
+      const quotaEl = document.getElementById('storage-quota-text');
+      const percentEl = document.getElementById('storage-percent-text');
+      const barEl = document.getElementById('storage-progress-bar');
+
+      try {
+        if (navigator.storage && navigator.storage.estimate) {
+          const estimate = await navigator.storage.estimate();
+          const usage = estimate.usage || 0;
+          const quota = estimate.quota || 0;
+
+          usageEl.textContent = formatBytes(usage);
+          quotaEl.textContent = quota > 0 ? formatBytes(quota) : '不明';
+
+          if (quota > 0) {
+            const pct = (usage / quota) * 100;
+            const displayPct = pct < 0.1 && usage > 0 ? '0.1%未満' : `${pct.toFixed(1)}%`;
+            percentEl.textContent = displayPct;
+            barEl.style.width = `${Math.min(100, Math.max(usage > 0 ? 2 : 0, pct))}%`;
+          } else {
+            percentEl.textContent = '-';
+            barEl.style.width = '0%';
+          }
+        } else {
+          // Storage API 非対応ブラウザ用のフォールバック計算
+          const [entries, photoThemes, themes] = await Promise.all([
+            getAllEntries(),
+            getAllPhotoThemes(),
+            loadThemes()
+          ]);
+          const rawJson = JSON.stringify({ entries, photoThemes, themes });
+          const approxBytes = new Blob([rawJson]).size;
+          usageEl.textContent = `約 ${formatBytes(approxBytes)}`;
+          quotaEl.textContent = '非対応環境';
+          percentEl.textContent = '計測不可';
+          barEl.style.width = '0%';
+        }
+      } catch (e) {
+        console.error('Storage estimate error:', e);
+        usageEl.textContent = '取得エラー';
+        quotaEl.textContent = '-';
+        percentEl.textContent = '-';
+      }
+    }
+
     function showConfirmDialog(title, desc) {
       return new Promise((resolve) => {
         const modal = document.getElementById('confirm-modal');
@@ -831,12 +894,10 @@
      */
     function linkifyText(str) {
       if (!str) return '';
-      // URLパターンにマッチさせる（空白・全角スペース・改行・括弧・引用符などを区切りとする）
       const urlRegex = /(https?:\/\/[^\s<>"'「」『』（）()【】\[\]]+)/g;
       const parts = String(str).split(urlRegex);
 
       return parts.map((part, index) => {
-        // splitにキャプチャグループを使うと奇数インデックスがマッチしたURLになる
         if (index % 2 === 1) {
           const safeUrl = escapeHtml(part);
           return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="auto-link text-amber-800 underline decoration-amber-600/60 hover:text-amber-950 font-medium break-all">${safeUrl}</a>`;
@@ -1423,9 +1484,9 @@
     }
 
     /* =========================================================
-       6. 設定モーダル（タブ項目のカスタマイズ 1〜5個）
+       6. 設定モーダル（タブ項目のカスタマイズ 1〜5個 ＋ ストレージ確認）
        ========================================================= */
-    function openSettingsModal() {
+    async function openSettingsModal() {
       renderSettingsThemeInputs();
       const modal = document.getElementById('settings-modal');
       const backdrop = document.getElementById('settings-modal-backdrop');
@@ -1436,6 +1497,8 @@
         backdrop.classList.remove('opacity-0');
         card.classList.remove('scale-95', 'opacity-0');
       }, 10);
+
+      await updateStorageUsageUI();
     }
 
     function closeSettingsModal() {
@@ -1585,7 +1648,7 @@
       });
 
       // 写真付きテーマ保存・更新ボタン
-      document.getElementById('save-photo-theme-btn').addEventListener('click', async () => {
+      async function savePhotoThemeEntry() {
         const title = document.getElementById('photo-theme-title-input').value.trim();
         const comment = document.getElementById('photo-theme-comment-input').value.trim();
 
@@ -1608,6 +1671,27 @@
         resetPhotoThemeForm();
         await renderSavedPhotoThemes();
         showToast(isUpdating ? 'テーマを修正しました' : 'マイテーマを保存しました');
+      }
+
+      document.getElementById('save-photo-theme-btn').addEventListener('click', savePhotoThemeEntry);
+
+      // テーマ名入力欄：Enter（日本語変換確定中でない場合）でコメント欄へ移動
+      const titleInputEl = document.getElementById('photo-theme-title-input');
+      const commentInputEl = document.getElementById('photo-theme-comment-input');
+
+      titleInputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) {
+          e.preventDefault();
+          commentInputEl.focus();
+        }
+      });
+
+      // コメント入力欄：Enter（Shift+Enterや日本語変換確定中でない場合）でテーマを登録
+      commentInputEl.addEventListener('keydown', async (e) => {
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+          e.preventDefault();
+          await savePhotoThemeEntry();
+        }
       });
 
       // 日記を書くモーダル
