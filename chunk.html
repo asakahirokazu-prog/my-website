@@ -165,7 +165,7 @@
       <!-- コントロールバー（進捗 & 順番切替） -->
       <div class="flex items-center justify-between mb-2 px-1 shrink-0">
         <div class="text-xs font-bold text-slate-500 bg-white px-3 py-1 rounded-full border border-slate-200 shadow-sm">
-          問題 <span id="study-progress" class="text-indigo-600 text-sm">1 / 3</span>
+          問題 <span id="study-progress" class="text-indigo-600 text-sm">1 / 100</span>
         </div>
         <button type="button" id="btn-toggle-order" class="text-xs font-semibold text-slate-600 bg-white hover:bg-slate-50 active:scale-95 px-3 py-1 rounded-full border border-slate-200 shadow-sm flex items-center gap-1.5 transition-all">
           <i id="order-icon" class="fa-solid fa-shuffle text-indigo-600"></i>
@@ -389,37 +389,111 @@
   </nav>
 
   <script>
-    // ==================== データ管理 & 初期サンプル ====================
-    const STORAGE_KEY = 'episodic_chunks_v1';
+    // ==================== データ管理 & 初期サンプル（100個） ====================
+    const STORAGE_KEY = 'episodic_chunks_v2_100';
+    const LEGACY_STORAGE_KEY = 'episodic_chunks_v1';
 
     const DEFAULT_SAMPLES = [
-      {
-        id: 'sample-1',
-        chunk: "It's a piece of cake.",
-        place: "オフィスのデスク",
-        scene: "先輩に新しい資料作成の進捗を聞かれたとき",
-        thought: "思ったよりずっと簡単だったと伝えたかった",
-        mastered: false,
-        createdAt: Date.now() - 300000
-      },
-      {
-        id: 'sample-2',
-        chunk: "I'm running a bit late.",
-        place: "渋谷駅のホーム",
-        scene: "電車が遅延していて友人との待ち合わせに遅れそうなとき",
-        thought: "少し遅れているとLINEでサクッと連絡したかった",
-        mastered: false,
-        createdAt: Date.now() - 200000
-      },
-      {
-        id: 'sample-3',
-        chunk: "That makes sense.",
-        place: "駅前のカフェ",
-        scene: "同僚からプロジェクトの方針変更の理由を聞いたとき",
-        thought: "なるほど、それなら納得がいくと思った",
-        mastered: true,
-        createdAt: Date.now() - 100000
-      }
+      { id: 'sample-1', chunk: "It's a piece of cake.", place: "オフィスのデスク", scene: "先輩に新しい資料作成の進捗を聞かれたとき", thought: "思ったよりずっと簡単だったと伝えたかった", mastered: false, createdAt: Date.now() - 10000000 },
+      { id: 'sample-2', chunk: "I'm running a bit late.", place: "渋谷駅のホーム", scene: "電車が遅延していて友人との待ち合わせに遅れそうなとき", thought: "少し遅れているとLINEでサクッと連絡したかった", mastered: false, createdAt: Date.now() - 9900000 },
+      { id: 'sample-3', chunk: "That makes sense.", place: "駅前のカフェ", scene: "同僚からプロジェクトの方針変更の理由を聞いたとき", thought: "なるほど、それなら納得がいくと思った", mastered: false, createdAt: Date.now() - 9800000 },
+      { id: 'sample-4', chunk: "I'll get back to you on that.", place: "会社の会議室", scene: "クライアントから急なスケジュール変更を打診されたとき", thought: "確認してから折り返し連絡すると伝えたかった", mastered: false, createdAt: Date.now() - 9700000 },
+      { id: 'sample-5', chunk: "It slipped my mind.", place: "自宅のキッチン", scene: "パートナーに頼まれていた牛乳を買い忘れて帰宅したとき", thought: "悪気はないけど、うっかり忘れていたと伝えたかった", mastered: false, createdAt: Date.now() - 9600000 },
+      { id: 'sample-6', chunk: "I'm swamped right now.", place: "オフィスの自席", scene: "昼過ぎに別の部署から急ぎの依頼が舞い込んできたとき", thought: "今めちゃくちゃ忙しくて手が回らないと表現したかった", mastered: false, createdAt: Date.now() - 9500000 },
+      { id: 'sample-7', chunk: "Let's call it a day.", place: "リモートワークの自室", scene: "夜の8時を過ぎて、今日のタスクが一通り終わったとき", thought: "今日はこの辺で切り上げようと自分に言い聞かせた", mastered: false, createdAt: Date.now() - 9400000 },
+      { id: 'sample-8', chunk: "I didn't catch that.", place: "騒がしい居酒屋", scene: "周りの話し声が大きくて店員さんの説明が聞き取れなかったとき", thought: "すみません、今の聞き取れませんでしたと言いたかった", mastered: false, createdAt: Date.now() - 9300000 },
+      { id: 'sample-9', chunk: "You nailed it!", place: "プレゼン会場", scene: "後輩が初めての英語プレゼンを完璧にやり遂げたとき", thought: "完璧だったよ、大成功だねと褒めてあげたかった", mastered: false, createdAt: Date.now() - 9200000 },
+      { id: 'sample-10', chunk: "It's up to you.", place: "ランチのお店選び中", scene: "同僚にイタリアンと和食のどっちがいいか聞かれたとき", thought: "どっちでもいいよ、君に任せるよと気軽に答えたかった", mastered: false, createdAt: Date.now() - 9100000 },
+      { id: 'sample-11', chunk: "I'm on my way.", place: "自宅の玄関", scene: "靴を履いて家を出る瞬間に友達から「今どこ？」と連絡が来たとき", thought: "今向かっているところだよとすぐ返事したかった", mastered: false, createdAt: Date.now() - 9000000 },
+      { id: 'sample-12', chunk: "Better late than never.", place: "深夜のジム", scene: "仕事終わりにサボろうか迷ったけど結局トレーニングに来たとき", thought: "遅くなってもやらないよりはマシだと思った", mastered: false, createdAt: Date.now() - 8900000 },
+      { id: 'sample-13', chunk: "I'm starving.", place: "残業後の帰り道", scene: "お昼を食べ損ねて夕方6時にお腹が鳴ったとき", thought: "もうお腹ペコペコで倒れそうだと言いたかった", mastered: false, createdAt: Date.now() - 8800000 },
+      { id: 'sample-14', chunk: "Let's play it by ear.", place: "週末の旅行先", scene: "午後から雨が降りそうで観光の予定が立てにくいとき", thought: "その場の状況を見て臨機応変に決めようと提案したかった", mastered: false, createdAt: Date.now() - 8700000 },
+      { id: 'sample-15', chunk: "I'm broke.", place: "ショッピングモール", scene: "給料日前なのに素敵なジャケットを見つけてしまったとき", thought: "今は金欠だから買えないなと苦笑いした", mastered: false, createdAt: Date.now() - 8600000 },
+      { id: 'sample-16', chunk: "No wonder!", place: "オフィスの給湯室", scene: "いつも元気な同僚が実は昨日徹夜だったと聞いたとき", thought: "どうりで眠そうにしてたわけだ、納得！と思った", mastered: false, createdAt: Date.now() - 8500000 },
+      { id: 'sample-17', chunk: "Keep me posted.", place: "エレベーターホール", scene: "重要な商談に向かう同僚を見送るとき", thought: "結果がわかったらまた教えてねと声をかけたかった", mastered: false, createdAt: Date.now() - 8400000 },
+      { id: 'sample-18', chunk: "I'm having second thoughts.", place: "家電量販店のレジ前", scene: "最新型の高いヘッドホンを買おうとしたけど冷静になったとき", thought: "やっぱり買うのをやめようか迷い始めたと伝えたかった", mastered: false, createdAt: Date.now() - 8300000 },
+      { id: 'sample-19', chunk: "It's worth a shot.", place: "企画会議", scene: "ダメ元で新しいキャンペーン案を提案しようか迷ったとき", thought: "やってみる価値はあるはずだと思った", mastered: false, createdAt: Date.now() - 8200000 },
+      { id: 'sample-20', chunk: "I couldn't agree more.", place: "コーヒーショップ", scene: "友人が「睡眠の質が一番大事だよね」と話していたとき", thought: "全くその通り、100%賛成だと強く共感した", mastered: false, createdAt: Date.now() - 8100000 },
+      { id: 'sample-21', chunk: "Take your time.", place: "コンビニのレジ", scene: "後ろに並んでいる自分がいて、前の人が小銭を探すのに焦っているとき", thought: "急がなくて大丈夫ですよ、ゆっくりどうぞと伝えたかった", mastered: false, createdAt: Date.now() - 8000000 },
+      { id: 'sample-22', chunk: "I'm exhausted.", place: "自宅のソファ", scene: "一日中歩き回った出張からようやく帰宅したとき", thought: "もうヘトヘトで一歩も動けないとつぶやいた", mastered: false, createdAt: Date.now() - 7900000 },
+      { id: 'sample-23', chunk: "That rings a bell.", place: "本屋のビジネス書コーナー", scene: "同僚におすすめされた本のタイトルを見かけたとき", thought: "どこかで聞いたことがある名前だなと思い出した", mastered: false, createdAt: Date.now() - 7800000 },
+      { id: 'sample-24', chunk: "Don't take it personally.", place: "オフィスの廊下", scene: "上司に企画書を厳しく指摘されて落ち込んでいる後輩を見たとき", thought: "君自身を否定しているわけじゃないから気にしないでと励ましたかった", mastered: false, createdAt: Date.now() - 7700000 },
+      { id: 'sample-25', chunk: "I'm hooked on it.", place: "通勤電車の中", scene: "最近見始めた海外ドラマが面白すぎて寝不足気味のとき", thought: "完全にハマってしまって抜け出せないと友達に話したかった", mastered: false, createdAt: Date.now() - 7600000 },
+      { id: 'sample-26', chunk: "Let's grab a bite.", place: "駅の改札前", scene: "仕事終わりに久しぶりに会った友人と合流したとき", thought: "軽く何か食べに行こうかと誘いたかった", mastered: false, createdAt: Date.now() - 7500000 },
+      { id: 'sample-27', chunk: "I'll take a rain check.", place: "オフィスのデスク", scene: "飲み会に誘われたけど今日中に終わらせたい仕事があるとき", thought: "今回はパスしてまた今度誘ってほしいと丁寧に断りたかった", mastered: false, createdAt: Date.now() - 7400000 },
+      { id: 'sample-28', chunk: "It's out of my hands.", place: "オンライン会議", scene: "他部署の承認待ちで自分の力では進められない案件を聞かれたとき", thought: "もう自分の手には負えない状況だと説明したかった", mastered: false, createdAt: Date.now() - 7300000 },
+      { id: 'sample-29', chunk: "Hang in there.", place: "図書館の自習室", scene: "資格試験の直前で焦っている友人を見かけたとき", thought: "あと少しだから踏ん張って、頑張ってと応援したかった", mastered: false, createdAt: Date.now() - 7200000 },
+      { id: 'sample-30', chunk: "I'm a bit under the weather.", place: "朝のベッドの中", scene: "少し喉が痛くて頭が重いので在宅勤務に切り替えたいとき", thought: "ちょっと体調が優れないと上司に連絡したかった", mastered: false, createdAt: Date.now() - 7100000 },
+      { id: 'sample-31', chunk: "Speak of the devil.", place: "ランチ中のレストラン", scene: "噂をしていた同僚がちょうどお店のドアから入ってきたとき", thought: "噂をすれば影だねと笑いながら言いたかった", mastered: false, createdAt: Date.now() - 7000000 },
+      { id: 'sample-32', chunk: "I'm tied up at the moment.", place: "自席の電話口", scene: "重要な作業中に別の内線電話がかかってきたとき", thought: "今ちょっと手が離せないと伝えたかった", mastered: false, createdAt: Date.now() - 6900000 },
+      { id: 'sample-33', chunk: "That's a rip-off.", place: "観光地のカフェ", scene: "普通のアイスコーヒーが1杯1,200円もしたとき", thought: "これはぼったくりだ、高すぎると思った", mastered: false, createdAt: Date.now() - 6800000 },
+      { id: 'sample-34', chunk: "I'll keep that in mind.", place: "上司との1on1ミーティング", scene: "プレゼンの改善点について的確なアドバイスをもらったとき", thought: "肝に銘じておきます、覚えておきますと答えたかった", mastered: false, createdAt: Date.now() - 6700000 },
+      { id: 'sample-35', chunk: "We're on the same page.", place: "プロジェクトのキックオフ", scene: "チームメンバー全員とゴールの認識が一致したとき", thought: "みんな同じ認識で進められそうだねと確認したかった", mastered: false, createdAt: Date.now() - 6600000 },
+      { id: 'sample-36', chunk: "I lost track of time.", place: "日曜日の書斎", scene: "読書に集中していたら気づいたら夕方になっていたとき", thought: "時間を忘れて没頭していたと気づいた", mastered: false, createdAt: Date.now() - 6500000 },
+      { id: 'sample-37', chunk: "It's not rocket science.", place: "新人の研修中", scene: "新しいツールの使い方を難しそうにしている後輩に教えるとき", thought: "そんなに複雑なことじゃないから大丈夫だよと安心させたかった", mastered: false, createdAt: Date.now() - 6400000 },
+      { id: 'sample-38', chunk: "I'm torn between the two.", place: "レストランのメニュー前", scene: "パスタとカレーのどちらも美味しそうで選べないとき", thought: "2つの間で心が揺れて決められないとつぶやいた", mastered: false, createdAt: Date.now() - 6300000 },
+      { id: 'sample-39', chunk: "Let's wrap things up.", place: "長引いている会議室", scene: "終了予定時刻が近づき結論も出たとき", thought: "そろそろ話をまとめましょうかと切り出したかった", mastered: false, createdAt: Date.now() - 6200000 },
+      { id: 'sample-40', chunk: "I owe you one.", place: "オフィスのデスク", scene: "急な資料修正を同僚が快く手伝ってくれたとき", thought: "本当に助かった、今度お礼するねと伝えたかった", mastered: false, createdAt: Date.now() - 6100000 },
+      { id: 'sample-41', chunk: "Out of the blue.", place: "休日のリビング", scene: "大学時代の友人から5年ぶりに突然メッセージが届いたとき", thought: "全く前触れもなく急に連絡が来て驚いた", mastered: false, createdAt: Date.now() - 6000000 },
+      { id: 'sample-42', chunk: "I'm good, thanks.", place: "カフェのカウンター", scene: "店員さんに「レシートや袋は必要ですか？」と聞かれたとき", thought: "大丈夫です、ありがとうとスマートに断りたかった", mastered: false, createdAt: Date.now() - 5900000 },
+      { id: 'sample-43', chunk: "It's a long story.", place: "飲み会の席", scene: "「なんで転職することにしたの？」と軽く聞かれたとき", thought: "話すと長くなるんだけどねと前置きしたかった", mastered: false, createdAt: Date.now() - 5800000 },
+      { id: 'sample-44', chunk: "Make yourself at home.", place: "自宅の玄関", scene: "初めて家に遊びに来た友人が少し緊張しているとき", thought: "遠慮しないでくつろいでねと声をかけたかった", mastered: false, createdAt: Date.now() - 5700000 },
+      { id: 'sample-45', chunk: "I'm beat.", place: "帰宅後のエレベーター", scene: "満員電車に揺られてようやくマンションに着いたとき", thought: "もうクタクタに疲れ切ったと思った", mastered: false, createdAt: Date.now() - 5600000 },
+      { id: 'sample-46', chunk: "Give me a break.", place: "雨の日のバス停", scene: "傘を忘れた日に限って土砂降りになったとき", thought: "いい加減にしてよ、勘弁してよと空を見上げた", mastered: false, createdAt: Date.now() - 5500000 },
+      { id: 'sample-47', chunk: "I'm looking forward to it.", place: "メールの返信画面", scene: "来週のランチの約束が確定したとき", thought: "すごく楽しみにしていますとワクワク感を伝えたかった", mastered: false, createdAt: Date.now() - 5400000 },
+      { id: 'sample-48', chunk: "So far, so good.", place: "新しいプロジェクト開始1週間目", scene: "上司に「新しい業務には慣れた？」と聞かれたとき", thought: "今のところは順調ですと答えたかった", mastered: false, createdAt: Date.now() - 5300000 },
+      { id: 'sample-49', chunk: "It's on me.", place: "カフェのレジ前", scene: "後輩とコーヒーを買いに来てお会計をするとき", thought: "ここは私のおごりだから財布を出さなくていいよと言いたかった", mastered: false, createdAt: Date.now() - 5200000 },
+      { id: 'sample-50', chunk: "I'm not a morning person.", place: "朝8時のオンライン朝会", scene: "朝からテンションが高い同僚と話すとき", thought: "自分は朝が弱いタイプなんだよねと苦笑いした", mastered: false, createdAt: Date.now() - 5100000 },
+      { id: 'sample-51', chunk: "Better safe than sorry.", place: "出発前の玄関", scene: "降水確率30%だけど折り畳み傘をカバンに入れるとき", thought: "後悔するよりは念のため持っていく方が安心だと思った", mastered: false, createdAt: Date.now() - 5000000 },
+      { id: 'sample-52', chunk: "I have a lot on my plate.", place: "週初めのチームミーティング", scene: "新しいタスクを割り振られそうになったとき", thought: "今は抱えている仕事が多すぎて手一杯だと伝えたかった", mastered: false, createdAt: Date.now() - 4900000 },
+      { id: 'sample-53', chunk: "That's a relief.", place: "病院の待合室", scene: "健康診断の再検査で異常なしと言われたとき", thought: "それを聞いて本当にホッとした", mastered: false, createdAt: Date.now() - 4800000 },
+      { id: 'sample-54', chunk: "I'll figure it out.", place: "パソコンの画面前", scene: "エクセルのエラー原因がわからず困っているとき", thought: "なんとか自分で解決策を見つけ出すぞと思った", mastered: false, createdAt: Date.now() - 4700000 },
+      { id: 'sample-55', chunk: "Don't get me wrong.", place: "チャットでのやり取り", scene: "相手の提案に修正意見を言う前に誤解を防ぎたいとき", thought: "誤解しないでほしいんだけど、と前置きしたかった", mastered: false, createdAt: Date.now() - 4600000 },
+      { id: 'sample-56', chunk: "It's high time we left.", place: "友人の家", scene: "話が盛り上がって終電の時間が迫ってきたとき", thought: "そろそろ出発しないとマズい時間だと思った", mastered: false, createdAt: Date.now() - 4500000 },
+      { id: 'sample-57', chunk: "I'm drawing a blank.", place: "テストや会議中", scene: "さっきまで覚えていた単語が急に思い出せないとき", thought: "頭が真っ白になって何も浮かばないと思った", mastered: false, createdAt: Date.now() - 4400000 },
+      { id: 'sample-58', chunk: "You're telling me!", place: "真夏の駅までの道のり", scene: "同僚が「今日の蒸し暑さは異常だよね」と言ったとき", thought: "本当にその通りだよ、こっちが言いたいよ！と同意した", mastered: false, createdAt: Date.now() - 4300000 },
+      { id: 'sample-59', chunk: "Let's touch base next week.", place: "退社前のデスク", scene: "金曜日の夕方に同僚と来週の予定を確認するとき", thought: "また来週連絡を取り合って進捗を共有しようと伝えたかった", mastered: false, createdAt: Date.now() - 4200000 },
+      { id: 'sample-60', chunk: "I'm not buying it.", place: "ニュースを見ているリビング", scene: "政治家の苦しい言い訳をテレビで聞いたとき", thought: "そんな話、到底信じられないと思った", mastered: false, createdAt: Date.now() - 4100000 },
+      { id: 'sample-61', chunk: "It's a win-win situation.", place: "取引先との商談", scene: "お互いの会社にとってメリットがある条件がまとまったとき", thought: "双方にとって良い結果だねと合意したかった", mastered: false, createdAt: Date.now() - 4000000 },
+      { id: 'sample-62', chunk: "I'm running out of time.", place: "締め切り30分前のデスク", scene: "提出期限が迫っているのにまだ最後のチェックが終わらないとき", thought: "もう時間がなくなってきた、急がなきゃと焦った", mastered: false, createdAt: Date.now() - 3900000 },
+      { id: 'sample-63', chunk: "Keep your fingers crossed.", place: "面接会場の前", scene: "第一志望の会社の最終面接に向かう友人を送り出すとき", thought: "うまくいくように祈ってるよと励ましたかった", mastered: false, createdAt: Date.now() - 3800000 },
+      { id: 'sample-64', chunk: "I'm dead serious.", place: "お昼休みの休憩室", scene: "「来年フルマラソンに出る」と言って冗談だと思われたとき", thought: "冗談抜きで本気なんだよと伝えたかった", mastered: false, createdAt: Date.now() - 3700000 },
+      { id: 'sample-65', chunk: "That hit the spot.", place: "ラーメン屋", scene: "寒い日に熱々のスープを一口飲んだとき", thought: "まさにこれが欲しかった、体に染み渡ると思った", mastered: false, createdAt: Date.now() - 3600000 },
+      { id: 'sample-66', chunk: "I'll sleep on it.", place: "夜の寝室", scene: "大きな買い物をするか一晩考えてから決めたいとき", thought: "一晩寝て冷静に考えてみようと思った", mastered: false, createdAt: Date.now() - 3500000 },
+      { id: 'sample-67', chunk: "It's easier said than done.", place: "ダイエット宣言をした翌日", scene: "毎日運動すると決めたけど仕事終わりで疲れているとき", thought: "言うのは簡単だけど実行するのは難しいなと実感した", mastered: false, createdAt: Date.now() - 3400000 },
+      { id: 'sample-68', chunk: "I'm all ears.", place: "カフェの窓際席", scene: "友人が「ちょっと相談したいことがあるんだけど」と切り出したとき", thought: "なんでも聞くよ、話してと姿勢を示したかった", mastered: false, createdAt: Date.now() - 3300000 },
+      { id: 'sample-69', chunk: "Take it easy.", place: "オフィスの出口", scene: "先に帰る同僚に挨拶をするとき", thought: "無理しないでね、また明日と声をかけたかった", mastered: false, createdAt: Date.now() - 3200000 },
+      { id: 'sample-70', chunk: "I'm fed up with it.", place: "満員電車の中", scene: "毎朝のように電車が遅延してイライラしているとき", thought: "もううんざりだ、いい加減にしてほしいと思った", mastered: false, createdAt: Date.now() - 3100000 },
+      { id: 'sample-71', chunk: "What a small world!", place: "旅行先の空港", scene: "偶然同じ便に乗る知り合いとバッタリ出会ったとき", thought: "世間は本当に狭いねと驚いた", mastered: false, createdAt: Date.now() - 3000000 },
+      { id: 'sample-72', chunk: "I'm out of shape.", place: "駅の階段", scene: "3階分階段を上っただけで息が切れてしまったとき", thought: "完全に運動不足だ、体力が落ちていると感じた", mastered: false, createdAt: Date.now() - 2900000 },
+      { id: 'sample-73', chunk: "Let's get down to business.", place: "会議の冒頭", scene: "雑談がひと段落して本題に入りたいとき", thought: "そろそろ本題に入りましょうと切り替えたかった", mastered: false, createdAt: Date.now() - 2800000 },
+      { id: 'sample-74', chunk: "I'm in the same boat.", place: "会社の喫煙所・休憩スペース", scene: "同僚が「今月の目標達成が厳しくて焦ってる」とこぼしたとき", thought: "私も全く同じ状況だよと共感したかった", mastered: false, createdAt: Date.now() - 2700000 },
+      { id: 'sample-75', chunk: "It's a blessing in disguise.", place: "新しい職場", scene: "前の部署から異動になったときはショックだったけど結果的に良かったとき", thought: "最初は不運に思えたけど実は幸運だったんだと気づいた", mastered: false, createdAt: Date.now() - 2600000 },
+      { id: 'sample-76', chunk: "I'm on the fence.", place: "家電量販店", scene: "スマホを買い替えるべきか今のまま使うか迷っているとき", thought: "まだどっちにするか決めかねていると伝えたかった", mastered: false, createdAt: Date.now() - 2500000 },
+      { id: 'sample-77', chunk: "Cut to the chase.", place: "忙しい朝のデスク", scene: "部下の報告の前置きが長くて結論がなかなか見えないとき", thought: "前置きはいいから要点だけ手短に話してほしかった", mastered: false, createdAt: Date.now() - 2400000 },
+      { id: 'sample-78', chunk: "I'm rusty.", place: "英会話カフェ", scene: "半年ぶりに英語を話そうとして言葉がスムーズに出てこないとき", thought: "しばらく使ってなかったから腕が鈍ってるなと感じた", mastered: false, createdAt: Date.now() - 2300000 },
+      { id: 'sample-79', chunk: "That's the last straw.", place: "オフィスの自席", scene: "何度も同じミスを繰り返すシステムの不具合がまた起きたとき", thought: "もう我慢の限界だ、堪忍袋の緒が切れたと思った", mastered: false, createdAt: Date.now() - 2200000 },
+      { id: 'sample-80', chunk: "I'll take your word for it.", place: "初めてのレストラン", scene: "友人が「ここのチーズケーキは絶品だよ」と力説するとき", thought: "君がそこまで言うなら信じるよと注文を決めた", mastered: false, createdAt: Date.now() - 2100000 },
+      { id: 'sample-81', chunk: "It's a no-brainer.", place: "転職のオファー面談", scene: "条件が良すぎて断る理由が一切見つからないとき", thought: "考えるまでもなく即決だと思った", mastered: false, createdAt: Date.now() - 2000000 },
+      { id: 'sample-82', chunk: "I'm at a loss for words.", place: "サプライズの誕生日会", scene: "同僚たちが内緒で盛大なお祝いをしてくれたとき", thought: "感動しすぎて言葉が見つからないと伝えたかった", mastered: false, createdAt: Date.now() - 1900000 },
+      { id: 'sample-83', chunk: "Let's call it even.", place: "ランチのお会計", scene: "この前おごってもらった分を今回自分が払ったとき", thought: "これで貸し借りなし（チャラ）にしようと言いたかった", mastered: false, createdAt: Date.now() - 1800000 },
+      { id: 'sample-84', chunk: "I'm pulling an all-nighter.", place: "深夜のデスク", scene: "明日の朝の発表資料を作るために徹夜覚悟で作業しているとき", thought: "今日は徹夜することになりそうだとつぶやいた", mastered: false, createdAt: Date.now() - 1700000 },
+      { id: 'sample-85', chunk: "It's only a matter of time.", place: "成長中のスタートアップ", scene: "サービスのユーザー数が急増しているのを見たとき", thought: "業界トップになるのも時間の問題だと思った", mastered: false, createdAt: Date.now() - 1600000 },
+      { id: 'sample-86', chunk: "I'm not up for it.", place: "金曜日の夜", scene: "仕事で疲れ切ってしまい二次会に誘われたとき", thought: "今日はちょっとその気になれない、パスしたいと伝えたかった", mastered: false, createdAt: Date.now() - 1500000 },
+      { id: 'sample-87', chunk: "You read my mind.", place: "カフェのテーブル", scene: "ちょうど「甘いものが食べたいな」と思っていたら友人がケーキを提案したとき", thought: "今まさに同じことを考えてたよ！と驚いた", mastered: false, createdAt: Date.now() - 1400000 },
+      { id: 'sample-88', chunk: "I'm spacing out.", place: "午後の退屈な会議", scene: "寝不足でぼーっとしてしまい話を聞き逃したとき", thought: "ちょっとぼーっとして意識が飛んでいたと気づいた", mastered: false, createdAt: Date.now() - 1300000 },
+      { id: 'sample-89', chunk: "It's a shot in the dark.", place: "トラブル対応中", scene: "原因が特定できないまま当てずっぽうで設定を試すとき", thought: "当たるかどうかわからないけど試してみるしかないと思った", mastered: false, createdAt: Date.now() - 1200000 },
+      { id: 'sample-90', chunk: "I'm on top of it.", place: "上司からの確認チャット", scene: "重要なタスクの進捗を心配して連絡が来たとき", thought: "バッチリ対応中なので任せてくださいと安心させたかった", mastered: false, createdAt: Date.now() - 1100000 },
+      { id: 'sample-91', chunk: "Let's sleep on it and decide tomorrow.", place: "夕方の会議室", scene: "重要な契約の最終判断を急がずに翌日に持ち越すとき", thought: "一晩考えて明日決めましょうと提案したかった", mastered: false, createdAt: Date.now() - 1000000 },
+      { id: 'sample-92', chunk: "I'm feeling a bit overwhelmed.", place: "新しい部署の初日", scene: "覚えることが多すぎて頭がパンクしそうなとき", thought: "情報量が多すぎて少し圧倒されていると正直に話したかった", mastered: false, createdAt: Date.now() - 900000 },
+      { id: 'sample-93', chunk: "That's easier said than done.", place: "SNSのタイムライン", scene: "「毎日5時起きで朝活しよう」という投稿を見たとき", thought: "口で言うのは簡単だけど続けるのは大変だよなと思った", mastered: false, createdAt: Date.now() - 800000 },
+      { id: 'sample-94', chunk: "I'll keep my eyes peeled.", place: "スーパーの店内", scene: "売り切れ続出の限定お菓子を探しているとき", thought: "見落とさないように目を皿にして探そうと思った", mastered: false, createdAt: Date.now() - 700000 },
+      { id: 'sample-95', chunk: "It's a rule of thumb.", place: "後輩への指導中", scene: "見積もりを作るときは2割多めに時間を見ておくべきだと教えるとき", thought: "経験則として覚えておくといいよと伝えたかった", mastered: false, createdAt: Date.now() - 600000 },
+      { id: 'sample-96', chunk: "I'm glad we're on the same page.", place: "商談の終わり際", scene: "クライアントと予算や納期の認識が完全に一致したとき", thought: "お互いの認識が合っていて良かったですと伝えたかった", mastered: false, createdAt: Date.now() - 500000 },
+      { id: 'sample-97', chunk: "Don't sweat it.", place: "オフィスのコピー機前", scene: "後輩が資料の印刷枚数を間違えて謝ってきたとき", thought: "全然気にしなくて大丈夫だよと軽くフォローしたかった", mastered: false, createdAt: Date.now() - 400000 },
+      { id: 'sample-98', chunk: "I'm running low on battery.", place: "外出先のカフェ", scene: "スマホの充電が残り5%になってしまったとき", thought: "もう充電が切れそうだと焦った", mastered: false, createdAt: Date.now() - 300000 },
+      { id: 'sample-99', chunk: "It's worth every penny.", place: "高級レストランの帰り道", scene: "値段は高かったけど料理もサービスも最高だったとき", thought: "払ったお金だけの価値は十分にあったと満足した", mastered: false, createdAt: Date.now() - 200000 },
+      { id: 'sample-100', chunk: "Let's make the most of it.", place: "晴れた休日の朝", scene: "せっかくの三連休が快晴になったとき", thought: "この最高の時間を思いっきり有効活用しようと思った", mastered: false, createdAt: Date.now() - 100000 }
     ];
 
     let chunks = [];
@@ -440,7 +514,16 @@
         if (saved) {
           chunks = JSON.parse(saved);
         } else {
-          chunks = [...DEFAULT_SAMPLES];
+          // 旧バージョンのデータがあれば、デフォルト100個とマージして引き継ぐ
+          const legacySaved = localStorage.getItem(LEGACY_STORAGE_KEY);
+          if (legacySaved) {
+            const legacyChunks = JSON.parse(legacySaved);
+            const defaultIds = new Set(DEFAULT_SAMPLES.map(d => d.id));
+            const userCustomChunks = legacyChunks.filter(c => !defaultIds.has(c.id));
+            chunks = [...userCustomChunks, ...DEFAULT_SAMPLES];
+          } else {
+            chunks = [...DEFAULT_SAMPLES];
+          }
           saveData();
         }
       } catch (e) {
