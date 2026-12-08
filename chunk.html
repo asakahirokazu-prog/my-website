@@ -248,11 +248,21 @@
                 </button>
               </div>
             </div>
+            <div class="mt-2">
+              <button type="button" id="btn-etymology"
+                class="w-full py-2.5 rounded-xl border border-amber-200 bg-amber-50 text-amber-800 text-xs font-bold flex items-center justify-center gap-2 hover:bg-amber-100 active:scale-[0.99] transition-all">
+                <i class="fa-solid fa-book-open"></i> 語源・表現の由来を見る
+              </button>
+              <div id="etymology-panel" class="hidden mt-2 rounded-xl border border-amber-200 bg-amber-50/70 p-3 animate-fade-in">
+                <div class="text-[11px] font-bold text-amber-800 mb-1"><i class="fa-solid fa-lightbulb mr-1"></i>語源・表現のイメージ</div>
+                <p id="etymology-text" class="text-xs leading-relaxed text-slate-700"></p>
+              </div>
+            </div>
           </div>
         </div>
 
         <!-- アクションボタン（下部ナビゲーションと重ならないよう余白を確保） -->
-        <div class="grid grid-cols-3 gap-2 shrink-0">
+        <div class="grid grid-cols-2 gap-2 shrink-0">
           <button type="button" id="btn-again"
             class="py-3 px-2 rounded-xl font-bold text-xs sm:text-sm border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 active:scale-[0.98] transition-all flex items-center justify-center gap-1 shadow-sm cursor-pointer">
             <i class="fa-solid fa-rotate-left"></i> もう一度
@@ -260,10 +270,6 @@
           <button type="button" id="btn-got-it"
             class="py-3 px-2 rounded-xl font-bold text-xs sm:text-sm bg-emerald-600 text-white hover:bg-emerald-700 active:scale-[0.98] transition-all flex items-center justify-center gap-1 shadow-sm cursor-pointer">
             <i class="fa-solid fa-check"></i> できた！
-          </button>
-          <button type="button" id="btn-next"
-            class="py-3 px-2 rounded-xl font-bold text-xs sm:text-sm border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 active:scale-[0.98] transition-all flex items-center justify-center gap-1 shadow-sm cursor-pointer">
-            次へ <i class="fa-solid fa-arrow-right"></i>
           </button>
         </div>
       </div>
@@ -497,7 +503,7 @@
     ];
 
     let chunks = [];
-    let currentTab = 'register';
+    let currentTab = 'study';
     
     // 勉強画面用の状態
     let studyQueue = [];
@@ -734,6 +740,7 @@
       document.getElementById('card-chunk').textContent = currentItem.chunk;
       document.getElementById('btn-reveal').classList.remove('hidden');
       document.getElementById('answer-area').classList.add('hidden');
+      document.getElementById('etymology-panel').classList.add('hidden');
     }
 
     function setCardField(boxId, textId, value) {
@@ -754,6 +761,52 @@
 
       document.getElementById('btn-reveal').classList.add('hidden');
       document.getElementById('answer-area').classList.remove('hidden');
+    }
+
+    // 語源・表現の由来（確かな由来が知られている表現を中心に解説）
+    const ETYMOLOGY_NOTES = {
+      "It's a piece of cake.": "piece of cake は「ひと切れのケーキ」。ケーキを食べるのは簡単で楽しい、というイメージから「とても簡単なこと」を表すようになった表現です。",
+      "I'm running a bit late.": "run は「走る」だけでなく、時間や予定が進行するイメージでも使われます。予定より少し遅れて進んでいる、という感覚から「少し遅れています」。",
+      "That makes sense.": "make sense は直訳すると「意味を作る」。話の内容が筋道立って理解できる、つまり「なるほど」「納得できる」という意味になります。",
+      "I'll get back to you on that.": "get back は「戻る」。その件について、調べたり考えたりしたあとで相手のところに戻って返事をする、というイメージです。",
+      "It slipped my mind.": "slip は「滑る」。覚えていたはずのことが頭からつるっと滑り落ちた、という比喩で「うっかり忘れた」を表します。",
+      "I'm swamped right now.": "swamp は「沼地」や「水浸しにする」。仕事や用事に飲み込まれて身動きが取れないような状態を、swamped で表します。",
+      "Let's call it a day.": "今日の仕事をここまでと呼ぶ（call it）という発想です。「今日はこれで終わりにしよう」「切り上げよう」という定番表現です。",
+      "I didn't catch that.": "catch は「捕まえる」。相手の言葉を耳で捕まえられなかった、というイメージで「聞き取れませんでした」。",
+      "You nailed it!": "nail は「釘を打つ」。狙った場所に釘を正確に打ち込むように、物事を完璧にやり遂げたときに「見事！」「完璧！」と言います。",
+      "It's up to you.": "up to は「〜次第」という意味。結果や決定があなたにかかっている、というイメージで「あなたに任せるよ」。",
+      "I'm on my way.": "on my way は「自分の道の上にいる」。目的地へ向かう道中にいる、つまり「今向かっているところ」です。",
+      "Better late than never.": "「決して〜しないより、遅れてでもする方がよい」という比較の形。遅くても実行する価値がある、ということわざです。",
+      "Let's play it by ear.": "音楽で楽譜に頼らず耳で聞きながら演奏する play by ear が由来。先の計画を決め込まず、その場の状況に合わせて対応する意味です。",
+      "I'm broke.": "broke は break（壊す）の過去形。お金を使い切って懐が空っぽ・壊れたような状態、というくだけた言い方で「金欠」です。",
+      "No wonder!": "wonder は「不思議に思うこと」。No wonder は「不思議ではない」が直訳で、「どうりで」「それなら納得」となります。",
+      "Keep me posted.": "post は掲示板などに情報を掲示すること。新しい情報が出たら私にも知らせ続けて、というイメージで「進展を教えてね」。",
+      "I'm hooked on it.": "hook は「かぎ針・フック」。釣り針にかかった魚のように夢中で抜け出せない、という比喩から「ハマっている」。",
+      "Let's grab a bite.": "grab は「さっとつかむ」、a bite は「ひと口」。ひと口分をさっと取るイメージから「軽く何か食べに行こう」。",
+      "It's out of my hands.": "自分の手の外にある、という文字どおりのイメージ。自分ではもうコントロールできない状況を表します。",
+      "Hang in there.": "困難な状況にぶら下がって持ちこたえるイメージ。そこから「諦めずに頑張って」「踏ん張って」。",
+      "That rings a bell.": "ring a bell はベルが鳴ること。記憶の中でベルが鳴るように何かを思い出させる、つまり「聞き覚えがある」。",
+      "I'm all ears.": "耳が全部、という大げさな比喩。耳を傾ける準備ができている、つまり「ぜひ聞かせて」「何でも聞くよ」。",
+      "Out of the blue.": "blue sky（青空）から突然何かが現れるようなイメージの慣用表現。「青天の霹靂」のように、突然・思いがけずという意味です。",
+      "We're on the same page.": "同じページを見ている、というイメージ。資料や本の同じ箇所を見ているように、認識や理解が一致していることを表します。",
+      "Cut to the chase.": "昔の映画で追跡（chase）の場面に早く移る、という映画制作に結びつけて説明される表現。前置きを省いて本題に入る意味です。",
+      "I'm rusty.": "rust は「さび」。長く使っていない道具がさびつくように、技能をしばらく使わず腕が鈍っている状態を表します。",
+      "That's the last straw.": "ラクダの背に最後の一本のわらを載せたことで限界を超える、というたとえに由来する表現。小さなことでも積み重なって我慢の限界になることです。",
+      "It's a no-brainer.": "brain は「脳」、no-brainer は「頭を使う必要がないもの」。考え込むまでもなく明らかな選択、という意味です。",
+      "You read my mind.": "相手が自分の心を読んだ、という比喩。自分が考えていたことを相手がぴたりと言い当てたときに使います。",
+      "It's a shot in the dark.": "暗闇に向かって撃つ一発、というイメージ。的が見えず当たるか分からないことから「当てずっぽう」「見込みの薄い試み」。",
+      "I'm on top of it.": "物事の上に立って全体を把握しているイメージ。状況を把握し、きちんと対応していることを表します。",
+      "Don't sweat it.": "sweat は「汗をかく」。そのことで汗をかくほど心配しなくていい、という感覚から「気にしないで」「心配いらないよ」。",
+      "It's worth every penny.": "penny は小銭の単位。「支払った一枚一枚の硬貨に見合う価値がある」というイメージで、値段に十分見合うことを表します。"
+    };
+
+    function showEtymology() {
+      const item = studyQueue[currentStudyIndex];
+      if (!item) return;
+      const note = ETYMOLOGY_NOTES[item.chunk] ||
+        `この表現は「${item.chunk}」というまとまりで意味を伝えます。単語ごとの意味だけでなく、場面と結びつけて覚えるのがポイントです。語源がはっきり確認できない表現については、誤った由来を断定せず、ここでは表現の組み立てやイメージを案内しています。`;
+      document.getElementById('etymology-text').textContent = note;
+      document.getElementById('etymology-panel').classList.toggle('hidden');
     }
 
     // 音声読み上げ（Web Speech API）
@@ -813,7 +866,7 @@
     });
     document.getElementById('btn-again').addEventListener('click', () => handleNextCard('again'));
     document.getElementById('btn-got-it').addEventListener('click', () => handleNextCard('got-it'));
-    document.getElementById('btn-next').addEventListener('click', () => handleNextCard('skip'));
+    document.getElementById('btn-etymology').addEventListener('click', showEtymology);
 
     document.getElementById('btn-toggle-order').addEventListener('click', () => {
       isRandomOrder = !isRandomOrder;
@@ -1205,8 +1258,8 @@
       setupAppIcons();
       loadData();
       setupKeyboardNavigation();
-      // 初期表示時は登録欄にフォーカス
-      inputChunk.focus();
+      // 初期表示は勉強モード
+      switchTab('study');
     });
   </script>
 </body>
