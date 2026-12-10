@@ -706,7 +706,7 @@
 
     <!-- プリセット食品チップ一覧 編集モーダル -->
     <div id="preset-edit-modal" class="modal fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-        <div class="modal-content bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4 max-h-[85vh] flex flex-col">
+        <div class="modal-content bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-3.5 max-h-[85vh] flex flex-col">
             <div class="flex justify-between items-center shrink-0">
                 <div class="flex items-center gap-2">
                     <div class="bg-emerald-100 text-emerald-600 p-2 rounded-xl">
@@ -716,6 +716,15 @@
                 </div>
                 <button type="button" onclick="closePresetEditModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
                     <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- 1回だけのチップ一括削除バー -->
+            <div class="flex items-center justify-between gap-2 bg-rose-50/70 px-3 py-2 rounded-2xl border border-rose-200/80 shrink-0">
+                <span class="text-[11px] font-medium text-slate-600">使用1回のチップを整理</span>
+                <button type="button" id="delete-one-time-presets-btn" onclick="confirmDeleteOneTimePresets()" class="bg-rose-500 hover:bg-rose-600 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold px-3 py-1.5 rounded-xl text-xs transition flex items-center gap-1 shadow-2xs shrink-0">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    <span id="delete-one-time-presets-label">1回のみ削除 (0件)</span>
                 </button>
             </div>
 
@@ -2042,8 +2051,34 @@
             hideModal('preset-edit-modal');
         }
 
+        function updateOneTimeDeleteButtonState() {
+            const btn = document.getElementById('delete-one-time-presets-btn');
+            const label = document.getElementById('delete-one-time-presets-label');
+            if (!btn || !label) return;
+            const oneTimeCount = editingPresetDraft.filter(item => (typeof item.count === 'number' ? item.count : 0) === 1).length;
+            label.textContent = `1回のみ削除 (${oneTimeCount}件)`;
+            btn.disabled = oneTimeCount === 0;
+        }
+
+        function confirmDeleteOneTimePresets() {
+            const oneTimeCount = editingPresetDraft.filter(item => (typeof item.count === 'number' ? item.count : 0) === 1).length;
+            if (oneTimeCount === 0) return;
+
+            showAppDialog({
+                title: '1回のみのチップを削除',
+                message: `使用回数が1回のチップ（${oneTimeCount}件）を一覧から削除しますか？\n（「変更を保存する」を押すと確定します）`,
+                type: 'confirm',
+                onConfirm: () => {
+                    editingPresetDraft = editingPresetDraft.filter(item => (typeof item.count === 'number' ? item.count : 0) !== 1);
+                    renderPresetEditList();
+                    showToast(`${oneTimeCount}件のチップを削除しました`);
+                }
+            });
+        }
+
         function renderPresetEditList() {
             const container = document.getElementById('preset-edit-list-container');
+            updateOneTimeDeleteButtonState();
             if (!container) return;
             if (!editingPresetDraft || editingPresetDraft.length === 0) {
                 container.innerHTML = '<p class="text-center text-xs text-slate-400 py-6">登録されているチップはありません</p>';
