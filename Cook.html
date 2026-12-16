@@ -2,148 +2,38 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Cook Stats">
     <title>Cook Stats</title>
-    <!-- iPhoneホーム画面用アイコン＆ファビコン（JSで高解像度PNGを動的生成してセット） -->
+    <!-- iPhoneホーム画面用アイコン＆ファビコン -->
     <link id="appleTouchIcon" rel="apple-touch-icon" sizes="180x180" href="">
     <link id="faviconIcon" rel="icon" type="image/png" href="">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
     <style>
-        :root {
-            --primary-color: #2e7d32;
-            --bg-color: #f4f6f5;
-            --card-bg: #ffffff;
-            --text-color: #333333;
-            --border-color: #e0e0e0;
-        }
         * {
             box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        }
-        html {
-            scroll-behavior: smooth;
+            font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-tap-highlight-color: transparent;
         }
         body {
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            padding: 16px;
-            max-width: 600px;
-            margin: 0 auto;
-            padding-bottom: 60px;
+            background-color: #f3f6f4;
+            color: #1f2937;
+            overscroll-behavior-y: none;
+            user-select: none;
         }
-        h1 {
-            font-size: 1.4rem;
-            text-align: center;
-            margin-bottom: 16px;
-            color: var(--primary-color);
-        }
-        /* タブのスタイル */
-        .tab-container {
-            display: flex;
-            background: #e0e0e0;
-            border-radius: 10px;
-            padding: 4px;
-            margin-bottom: 16px;
-        }
-        .tab-btn {
-            flex: 1;
-            padding: 10px;
-            text-align: center;
-            background: transparent;
-            border: none;
-            border-radius: 8px;
-            font-size: 0.95rem;
-            font-weight: bold;
-            color: #666;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-        .tab-btn.active {
-            background: var(--card-bg);
-            color: var(--primary-color);
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-        .tab-content {
+        /* 横スクロールバー非表示 */
+        .no-scrollbar::-webkit-scrollbar {
             display: none;
         }
-        .tab-content.active {
-            display: block;
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
         }
-        .card {
-            background: var(--card-bg);
-            border-radius: 12px;
-            padding: 16px;
-            margin-bottom: 16px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-        }
-        h2 {
-            font-size: 1.1rem;
-            margin-bottom: 0;
-            color: var(--primary-color);
-        }
-        .section-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 12px;
-            border-bottom: 2px solid var(--primary-color);
-            padding-bottom: 6px;
-        }
-        .form-group {
-            margin-bottom: 12px;
-        }
-        label {
-            display: block;
-            font-size: 0.85rem;
-            margin-bottom: 4px;
-            color: #666;
-        }
-        input[type="text"], input[type="number"], select {
-            width: 100%;
-            padding: 12px;
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            font-size: 1rem;
-            background-color: #fff;
-        }
-        /* カテゴリのラジオボタンスタイル */
-        .category-radios {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-            margin-top: 4px;
-        }
-        .category-radio-label {
-            display: flex;
-            align-items: center;
-            gap: 4px;
-            background: #f9f9f9;
-            border: 1px solid var(--border-color);
-            padding: 6px 10px;
-            border-radius: 8px;
-            font-size: 0.85rem;
-            cursor: pointer;
-            flex: 1 1 calc(33% - 6px);
-            justify-content: center;
-        }
-        .category-radio-label input {
-            accent-color: var(--primary-color);
-        }
-        /* カテゴリのバッジ */
-        .badge {
-            display: inline-block;
-            font-size: 0.75rem;
-            padding: 2px 6px;
-            border-radius: 4px;
-            background: #e0e0e0;
-            color: #333;
-            margin-left: 6px;
-            vertical-align: middle;
-        }
+
+        /* カテゴリのバッジ・カラー定義 */
         .badge-野菜 { background: #e8f5e9; color: #2e7d32; }
         .badge-キノコ { background: #efebe9; color: #5d4037; }
         .badge-果物 { background: #fff3e0; color: #ef6c00; }
@@ -155,445 +45,316 @@
         .badge-タレ系 { background: #fbe9e7; color: #d84315; }
         .badge-その他 { background: #f3e5f5; color: #6a1b9a; }
 
-        /* 選択された食材ラベル一覧のコンテナ */
-        .selected-tags-container {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            margin-top: 10px;
-            margin-bottom: 12px;
-            max-height: 220px;
-            overflow-y: auto;
-            text-align: left;
-            padding: 0 4px;
+        /* 食材カードアニメーション */
+        .food-card {
+            transition: transform 0.12s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
         }
-        .selected-tag-item {
-            background: #ffffff;
-            border: 1px solid #c8e6c9;
-            padding: 10px 12px;
-            border-radius: 10px;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        .food-card:active {
+            transform: scale(0.95);
         }
-        .selected-tag-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .selected-tag-info {
-            font-size: 0.9rem;
-            color: var(--primary-color);
-            font-weight: bold;
-        }
-        .selected-tag-info span {
-            font-size: 0.8rem;
-            color: #666;
-            font-weight: normal;
-        }
-        
-        /* 個数選択ラベル（1〜10までグリッドで押しやすく配置） */
-        .qty-picker {
-            display: grid;
-            grid-template-columns: repeat(5, 1fr);
-            gap: 4px;
-            width: 100%;
-        }
-        .qty-btn {
-            background: #f0f0f0;
-            border: 1px solid #d0d0d0;
-            color: #555;
-            padding: 6px 4px;
-            border-radius: 6px;
-            font-size: 0.8rem;
-            font-weight: bold;
-            cursor: pointer;
-            transition: all 0.15s;
-            text-align: center;
-        }
-        .qty-btn.active {
-            background: var(--primary-color);
-            color: white;
-            border-color: var(--primary-color);
-        }
-        /* フィルタータンスタイル */
-        .filter-container {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-            margin-bottom: 12px;
-            padding-bottom: 4px;
-        }
-        .filter-btn {
-            padding: 8px 10px;
-            background: #f0f0f0;
-            border: none;
-            border-radius: 16px;
-            font-size: 0.8rem;
-            color: #555;
-            cursor: pointer;
-            flex: 1 1 calc(25% - 6px);
-            text-align: center;
-            transition: all 0.2s;
-        }
-        .filter-btn.active {
-            background: var(--primary-color);
-            color: white;
-            font-weight: bold;
+        .food-card.selected {
+            border-color: #16a34a;
+            background-color: #f0fdf4;
+            box-shadow: 0 4px 12px -2px rgba(22, 163, 74, 0.18);
         }
 
-        button.action-btn {
-            width: 100%;
-            padding: 12px;
-            background-color: var(--primary-color);
-            color: white;
-            border: none;
-            border-radius: 8px;
-            font-size: 1rem;
-            font-weight: bold;
-            cursor: pointer;
-            margin-top: 8px;
+        /* スワイプ時のスライドアニメーション */
+        @keyframes slideInRight {
+            from { opacity: 0.4; transform: translateX(24px); }
+            to { opacity: 1; transform: translateX(0); }
         }
-        button.action-btn:active {
-            opacity: 0.8;
+        @keyframes slideInLeft {
+            from { opacity: 0.4; transform: translateX(-24px); }
+            to { opacity: 1; transform: translateX(0); }
         }
-        .sub-action-btn {
-            padding: 6px 12px;
-            background-color: var(--primary-color);
-            color: white;
-            border: none;
-            border-radius: 6px;
-            font-size: 0.85rem;
-            font-weight: bold;
-            cursor: pointer;
+        .anim-slide-right {
+            animation: slideInRight 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
-        .list-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 12px 0;
-            border-bottom: 1px solid var(--border-color);
-            font-size: 0.95rem;
+        .anim-slide-left {
+            animation: slideInLeft 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
-        .list-item:last-child {
-            border-bottom: none;
+
+        /* ボトムドロワーのトランジション */
+        .drawer-sheet {
+            transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
         }
-        .list-left {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-        .list-left input[type="checkbox"] {
-            width: 22px;
-            height: 22px;
-            accent-color: var(--primary-color);
-            cursor: pointer;
-        }
-        .delete-btn {
-            background: #d32f2f;
-            color: white;
-            border: none;
-            padding: 6px 12px;
-            border-radius: 6px;
-            font-size: 0.8rem;
-            cursor: pointer;
-        }
-        .total-banner {
-            background: #e8f5e9;
-            padding: 16px;
-            border-radius: 12px;
-            text-align: center;
-            margin-bottom: 16px;
-            border: 1px solid #c8e6c9;
-        }
-        .total-banner .calories {
-            font-size: 1.8rem;
-            font-weight: bold;
-            color: var(--primary-color);
-            margin-top: 4px;
-        }
-        .toast {
-            position: fixed;
-            bottom: 20px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: #333;
-            color: white;
-            padding: 10px 20px;
-            border-radius: 20px;
-            font-size: 0.9rem;
-            opacity: 0;
-            transition: opacity 0.3s;
-            pointer-events: none;
-            z-index: 1000;
-        }
-        .toast.show {
-            opacity: 1;
-        }
-        .modal-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.5);
-            display: none;
-            justify-content: center;
-            align-items: center;
-            z-index: 2000;
-            padding: 16px;
-        }
-        .modal-overlay.active {
-            display: flex;
-        }
-        .modal-content {
-            background: var(--card-bg);
-            border-radius: 16px;
-            padding: 20px;
-            width: 100%;
-            max-width: 450px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-            animation: modalPop 0.2s ease-out;
-            max-height: 90vh;
-            overflow-y: auto;
-        }
+        
+        /* モーダルアニメーション */
         @keyframes modalPop {
-            from { transform: scale(0.9); opacity: 0; }
+            from { transform: scale(0.94); opacity: 0; }
             to { transform: scale(1); opacity: 1; }
         }
-        .modal-title {
-            font-size: 1.1rem;
-            margin-bottom: 12px;
-            color: var(--primary-color);
-            font-weight: bold;
-        }
-        .modal-actions {
-            display: flex;
-            gap: 8px;
-            margin-top: 16px;
-        }
-        .modal-btn {
-            flex: 1;
-            padding: 10px;
-            border: none;
-            border-radius: 8px;
-            font-size: 0.95rem;
-            font-weight: bold;
-            cursor: pointer;
-        }
-        .modal-btn-cancel {
-            background: #e0e0e0;
-            color: #555;
-        }
-        .modal-btn-submit {
-            background: var(--primary-color);
-            color: white;
-        }
-        .saved-meal-item {
-            cursor: pointer;
-            transition: background 0.2s;
-            padding: 8px;
-            border-radius: 8px;
-        }
-        .saved-meal-item:hover {
-            background: #f0f4f1;
+        .modal-pop {
+            animation: modalPop 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
     </style>
 </head>
-<body>
+<body class="min-h-screen flex flex-col max-w-xl mx-auto relative bg-[#f3f6f4]">
 
-    <h1>🍳 Cook Stats</h1>
-
-    <!-- タブ切り替えボタン：デフォルトを「カロリー計算 & 食材を登録」に変更 -->
-    <div class="tab-container">
-        <button class="tab-btn active" onclick="switchTab('calc')">カロリー計算 & 食材を登録</button>
-        <button class="tab-btn" onclick="switchTab('meals')">料理一覧</button>
-    </div>
-
-    <!-- TAB 1 (Default): カロリー計算 & 食材を登録画面 -->
-    <div id="tab-calc" class="tab-content active">
-        <div class="total-banner">
-            <div>選択した食材の合計カロリー</div>
-            <div class="calories"><span id="selectedTotal">0</span> kcal</div>
-            
-            <div id="selectedTagsContainer" class="selected-tags-container">
-                <span style="font-size: 0.8rem; color: #777; text-align: center; display: block;">食材が選択されていません</span>
+    <!-- 固定ヘッダー -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-gray-200/80 px-4 pt-3 pb-2 shadow-sm">
+        <div class="flex items-center justify-between mb-2.5">
+            <div class="flex items-center gap-2">
+                <span class="text-2xl">🍳</span>
+                <h1 class="text-lg font-extrabold tracking-tight text-emerald-800">Cook Stats</h1>
             </div>
-
-            <button class="action-btn" style="margin-top: 12px;" onclick="openSaveModal()">選択した内容を料理として登録</button>
+            <!-- 食材管理ボタン -->
+            <button onclick="openFoodManageModal()" class="flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-700 font-bold text-xs px-3 py-2 rounded-full border border-emerald-200 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                食材登録・管理
+            </button>
         </div>
 
-        <div class="card" id="foodSelectionCard">
-            <div class="section-header">
-                <h2>食材を選ぶ</h2>
-                <button class="sub-action-btn" onclick="openFoodManageModal()">食材の登録・管理</button>
-            </div>
-            
-            <div class="filter-container" id="filterContainer" style="margin-top: 12px;">
-                <button class="filter-btn active" onclick="setCategoryFilter('すべて')">すべて</button>
-                <button class="filter-btn" onclick="setCategoryFilter('野菜')">野菜</button>
-                <button class="filter-btn" onclick="setCategoryFilter('キノコ')">キノコ</button>
-                <button class="filter-btn" onclick="setCategoryFilter('果物')">果物</button>
-                <button class="filter-btn" onclick="setCategoryFilter('肉')">肉</button>
-                <button class="filter-btn" onclick="setCategoryFilter('魚')">魚</button>
-                <button class="filter-btn" onclick="setCategoryFilter('穀物')">穀物</button>
-                <button class="filter-btn" onclick="setCategoryFilter('海藻')">海藻</button>
-                <button class="filter-btn" onclick="setCategoryFilter('飲み物')">飲み物</button>
-                <button class="filter-btn" onclick="setCategoryFilter('タレ系')">タレ系</button>
-                <button class="filter-btn" onclick="setCategoryFilter('その他')">その他</button>
-            </div>
+        <!-- メインタブ切り替え -->
+        <div class="grid grid-cols-2 bg-gray-100 p-1 rounded-xl">
+            <button id="tabBtnCalc" onclick="switchTab('calc')" class="py-1.5 text-sm font-bold rounded-lg bg-white text-emerald-700 shadow-sm transition-all">
+                食材を選ぶ
+            </button>
+            <button id="tabBtnMeals" onclick="switchTab('meals')" class="py-1.5 text-sm font-bold rounded-lg text-gray-500 hover:text-gray-700 transition-all">
+                保存した料理
+            </button>
+        </div>
+    </header>
 
-            <div id="masterList">
-                <p style="color: #888; font-size: 0.9rem;">食材が登録されていません</p>
+    <!-- TAB 1: サクサク食材選択画面 -->
+    <main id="tab-calc" class="flex-1 flex flex-col pb-44">
+        
+        <!-- カテゴリバー（横スクロール＆タップ＆フリック連動） -->
+        <div class="sticky top-[98px] z-20 bg-[#f3f6f4]/95 backdrop-blur-sm border-b border-gray-200/60 py-2">
+            <div id="categoryBar" class="flex overflow-x-auto no-scrollbar gap-1.5 px-4 scroll-smooth">
+                <!-- JSで動的生成 -->
+            </div>
+            <div class="flex items-center justify-between px-4 mt-1.5 text-[11px] text-gray-400">
+                <span class="flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
+                    左右フリックでカテゴリ切替
+                </span>
+                <span>タップで追加 / 長押し・バッジで調整</span>
             </div>
         </div>
-    </div>
+
+        <!-- フリック検知エリア（食材グリッド） -->
+        <div id="swipeArea" class="flex-1 px-4 pt-3 min-h-[55vh] touch-pan-y">
+            <div id="masterGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                <!-- 食材カードがここに生成されます -->
+            </div>
+        </div>
+    </main>
 
     <!-- TAB 2: 料理一覧画面 -->
-    <div id="tab-meals" class="tab-content">
-        <div class="card">
-            <div class="section-header">
-                <h2>保存された料理一覧</h2>
+    <main id="tab-meals" class="hidden flex-1 px-4 pt-4 pb-20">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-base font-bold text-gray-800">保存された料理一覧</h2>
+            <span class="text-xs text-gray-500">カロリー低い順</span>
+        </div>
+        <div id="savedMealsList" class="space-y-2.5">
+            <!-- 保存された料理リスト -->
+        </div>
+    </main>
+
+    <!-- ボトム固定：選択中トレー（ドロワー開閉式） -->
+    <div id="bottomTray" class="fixed bottom-0 left-0 right-0 z-30 max-w-xl mx-auto pointer-events-none">
+        <!-- ドロワー展開時の背景オーバーレイ -->
+        <div id="drawerBackdrop" onclick="toggleDrawer(false)" class="fixed inset-0 bg-black/40 opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
+        <!-- ドロワー本体 -->
+        <div id="drawerContainer" class="relative bg-white rounded-t-3xl shadow-[0_-8px_30px_rgba(0,0,0,0.12)] border-t border-gray-200 pointer-events-auto transition-all">
+            
+            <!-- ハンドル＆サマリーバー（タップで開閉） -->
+            <div onclick="toggleDrawer()" class="px-5 pt-2.5 pb-3 cursor-pointer">
+                <div class="w-10 h-1 bg-gray-300 rounded-full mx-auto mb-2.5"></div>
+                <div class="flex items-center justify-between">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold text-gray-500">合計カロリー</span>
+                            <span id="selectedCountBadge" class="bg-emerald-100 text-emerald-800 text-xs font-extrabold px-2 py-0.5 rounded-full">0品</span>
+                            <svg id="drawerChevron" class="w-4 h-4 text-gray-400 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7"></path></svg>
+                        </div>
+                        <div class="text-2xl font-black text-emerald-700 tracking-tight mt-0.5">
+                            <span id="selectedTotal">0</span> <span class="text-sm font-bold text-emerald-600">kcal</span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2" onclick="event.stopPropagation()">
+                        <button id="clearAllBtn" onclick="clearSelection()" class="hidden px-3 py-2.5 rounded-xl text-xs font-bold text-gray-500 bg-gray-100 hover:bg-gray-200 active:scale-95 transition">
+                            クリア
+                        </button>
+                        <button onclick="openSaveModal()" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-sm px-5 py-3 rounded-2xl shadow-md shadow-emerald-600/20 transition flex items-center gap-1.5">
+                            <span>料理を完成</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                        </button>
+                    </div>
+                </div>
             </div>
-            <div id="savedMealsList">
-                <p style="color: #888; font-size: 0.9rem;">保存された記録はありません</p>
+
+            <!-- 展開される選択済み食材リスト（個数調整） -->
+            <div id="drawerBody" class="hidden border-t border-gray-100 px-4 py-3 max-h-[55vh] overflow-y-auto bg-gray-50/70">
+                <div id="selectedTagsContainer" class="space-y-2">
+                    <!-- 選択中の食材と−/+ボタン -->
+                </div>
             </div>
         </div>
     </div>
 
     <!-- 食材の登録・管理モーダル -->
-    <div id="foodManageModal" class="modal-overlay">
-        <div class="modal-content">
-            <div class="modal-title">食材の新規登録・管理</div>
-            <div class="form-group">
-                <label for="foodName">食材名</label>
-                <input type="text" id="foodName" placeholder="例: キャベツ (100g)">
+    <div id="foodManageModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-3xl p-5 w-full max-w-md shadow-2xl modal-pop max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between mb-3 pb-2 border-b border-gray-100">
+                <h3 class="text-base font-extrabold text-emerald-800">食材の新規登録・管理</h3>
+                <button onclick="closeFoodManageModal()" class="p-1.5 rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
             </div>
-            <div class="form-group">
-                <label for="foodCalorie">カロリー (kcal)</label>
-                <input type="number" id="foodCalorie" placeholder="例: 25" inputmode="numeric">
-            </div>
-            <div class="form-group">
-                <label>カテゴリ</label>
-                <div class="category-radios">
-                    <label class="category-radio-label"><input type="radio" name="foodCategory" value="野菜" checked> 野菜</label>
-                    <label class="category-radio-label"><input type="radio" name="foodCategory" value="キノコ"> キノコ</label>
-                    <label class="category-radio-label"><input type="radio" name="foodCategory" value="果物"> 果物</label>
-                    <label class="category-radio-label"><input type="radio" name="foodCategory" value="肉"> 肉</label>
-                    <label class="category-radio-label"><input type="radio" name="foodCategory" value="魚"> 魚</label>
-                    <label class="category-radio-label"><input type="radio" name="foodCategory" value="穀物"> 穀物</label>
-                    <label class="category-radio-label"><input type="radio" name="foodCategory" value="海藻"> 海藻</label>
-                    <label class="category-radio-label"><input type="radio" name="foodCategory" value="飲み物"> 飲み物</label>
-                    <label class="category-radio-label"><input type="radio" name="foodCategory" value="タレ系"> タレ系</label>
-                    <label class="category-radio-label"><input type="radio" name="foodCategory" value="その他"> その他</label>
+            
+            <div class="overflow-y-auto pr-1 space-y-3 flex-1">
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">食材名</label>
+                    <input type="text" id="foodName" placeholder="例: キャベツ (100g)" class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:border-emerald-500">
                 </div>
-            </div>
-            <button class="action-btn" onclick="addFoodMaster()">食材を登録する</button>
-
-            <div style="margin-top: 20px;">
-                <label style="font-weight: bold; margin-bottom: 8px; color: var(--primary-color);">登録済み食材の一覧・編集・削除</label>
-                <div id="deleteList" style="max-height: 200px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 8px; padding: 8px; background: #f9f9f9;">
-                    <p style="color: #888; font-size: 0.9rem;">食材が登録されていません</p>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">カロリー (kcal)</label>
+                    <input type="number" id="foodCalorie" placeholder="例: 25" inputmode="numeric" class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:border-emerald-500">
                 </div>
-            </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">カテゴリ</label>
+                    <div class="grid grid-cols-3 gap-1.5" id="addCategoryRadios">
+                        <!-- JSで生成 -->
+                    </div>
+                </div>
+                <button onclick="addFoodMaster()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white font-bold rounded-xl text-sm shadow-sm transition">
+                    ＋ 食材を登録する
+                </button>
 
-            <div class="modal-actions" style="margin-top: 20px;">
-                <button class="modal-btn modal-btn-cancel" onclick="closeFoodManageModal()">閉じる</button>
+                <div class="pt-3 border-t border-gray-200">
+                    <label class="block text-xs font-bold text-emerald-800 mb-2">登録済み食材の一覧・編集・削除</label>
+                    <div id="deleteList" class="space-y-1.5 max-h-48 overflow-y-auto bg-gray-50 p-2 rounded-xl border border-gray-200">
+                        <!-- JSで生成 -->
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- 登録用モーダル -->
-    <div id="saveModal" class="modal-overlay">
-        <div class="modal-content">
-            <div class="modal-title">料理の記録を保存</div>
-            <div class="form-group">
-                <label for="modalMealName">料理名 / 食事記録名</label>
-                <input type="text" id="modalMealName" placeholder="例: 朝食プレート、特製サラダ">
+    <!-- 料理完成・保存モーダル -->
+    <div id="saveModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-3xl p-5 w-full max-w-md shadow-2xl modal-pop">
+            <h3 class="text-lg font-extrabold text-emerald-800 mb-1">🍽️ 料理を完成させる</h3>
+            <p class="text-xs text-gray-500 mb-4">選んだ食材をまとめて料理として記録します</p>
+            
+            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 mb-4 flex items-center justify-between">
+                <span class="text-xs font-bold text-emerald-800">合計カロリー</span>
+                <span class="text-xl font-black text-emerald-700"><span id="modalTotalCal">0</span> kcal</span>
             </div>
-            <div style="font-size: 0.9rem; color: #666; margin-bottom: 8px;">
-                合計カロリー: <strong id="modalTotalCal" style="color: var(--primary-color);">0</strong> kcal
+
+            <div class="mb-3">
+                <label for="modalMealName" class="block text-xs font-bold text-gray-700 mb-1">料理名</label>
+                <input type="text" id="modalMealName" placeholder="例: 鶏むね肉と野菜のヘルシー炒め" class="w-full px-3.5 py-3 border border-gray-300 rounded-xl text-base focus:outline-none focus:border-emerald-500">
             </div>
-            <div class="modal-actions">
-                <button class="modal-btn modal-btn-cancel" onclick="closeSaveModal()">キャンセル</button>
-                <button class="modal-btn modal-btn-submit" onclick="saveMealToIDB()">保存する</button>
+
+            <div class="mb-4">
+                <span class="block text-xs font-bold text-gray-500 mb-1.5">使用する食材プレビュー</span>
+                <div id="modalPreviewList" class="max-h-32 overflow-y-auto bg-gray-50 rounded-xl p-2.5 text-xs text-gray-700 space-y-1 border border-gray-200">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="closeSaveModal()" class="py-3 rounded-xl font-bold text-sm bg-gray-100 text-gray-600 hover:bg-gray-200 transition">キャンセル</button>
+                <button onclick="saveMealToIDB()" class="py-3 rounded-xl font-bold text-sm bg-emerald-600 text-white hover:bg-emerald-700 shadow-md shadow-emerald-600/20 transition">保存して完成</button>
             </div>
         </div>
     </div>
 
     <!-- 食材編集用モーダル -->
-    <div id="editFoodModal" class="modal-overlay">
-        <div class="modal-content">
-            <div class="modal-title">食材の編集</div>
+    <div id="editFoodModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-3xl p-5 w-full max-w-md shadow-2xl modal-pop">
+            <h3 class="text-base font-extrabold text-emerald-800 mb-3">食材の編集</h3>
             <input type="hidden" id="editFoodId">
-            <div class="form-group">
-                <label for="editFoodName">食材名</label>
-                <input type="text" id="editFoodName">
-            </div>
-            <div class="form-group">
-                <label for="editFoodCalorie">カロリー (kcal)</label>
-                <input type="number" id="editFoodCalorie" inputmode="numeric">
-            </div>
-            <div class="form-group">
-                <label>カテゴリ</label>
-                <div class="category-radios">
-                    <label class="category-radio-label"><input type="radio" name="editFoodCategory" value="野菜"> 野菜</label>
-                    <label class="category-radio-label"><input type="radio" name="editFoodCategory" value="キノコ"> キノコ</label>
-                    <label class="category-radio-label"><input type="radio" name="editFoodCategory" value="果物"> 果物</label>
-                    <label class="category-radio-label"><input type="radio" name="editFoodCategory" value="肉"> 肉</label>
-                    <label class="category-radio-label"><input type="radio" name="editFoodCategory" value="魚"> 魚</label>
-                    <label class="category-radio-label"><input type="radio" name="editFoodCategory" value="穀物"> 穀物</label>
-                    <label class="category-radio-label"><input type="radio" name="editFoodCategory" value="海藻"> 海藻</label>
-                    <label class="category-radio-label"><input type="radio" name="editFoodCategory" value="飲み物"> 飲み物</label>
-                    <label class="category-radio-label"><input type="radio" name="editFoodCategory" value="タレ系"> タレ系</label>
-                    <label class="category-radio-label"><input type="radio" name="editFoodCategory" value="その他"> その他</label>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">食材名</label>
+                    <input type="text" id="editFoodName" class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">カロリー (kcal)</label>
+                    <input type="number" id="editFoodCalorie" inputmode="numeric" class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">カテゴリ</label>
+                    <div class="grid grid-cols-3 gap-1.5" id="editCategoryRadios">
+                        <!-- JSで生成 -->
+                    </div>
                 </div>
             </div>
-            <div class="modal-actions">
-                <button class="modal-btn modal-btn-cancel" onclick="closeEditFoodModal()">キャンセル</button>
-                <button class="modal-btn modal-btn-submit" onclick="updateFoodMaster()">更新する</button>
+            <div class="grid grid-cols-2 gap-2.5 mt-5">
+                <button onclick="closeEditFoodModal()" class="py-2.5 rounded-xl font-bold text-sm bg-gray-100 text-gray-600">キャンセル</button>
+                <button onclick="updateFoodMaster()" class="py-2.5 rounded-xl font-bold text-sm bg-emerald-600 text-white">更新する</button>
             </div>
         </div>
     </div>
 
     <!-- 料理詳細表示モーダル -->
-    <div id="detailModal" class="modal-overlay">
-        <div class="modal-content">
-            <div class="modal-title" id="detailMealTitle">料理の詳細</div>
-            <div style="font-size: 0.9rem; color: #666; margin-bottom: 8px;">
-                合計カロリー: <strong id="detailTotalCal" style="color: var(--primary-color);">0</strong> kcal
+    <div id="detailModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-3xl p-5 w-full max-w-md shadow-2xl modal-pop">
+            <h3 class="text-lg font-extrabold text-gray-900 mb-1" id="detailMealTitle">料理の詳細</h3>
+            <div class="text-xs text-gray-400 mb-3" id="detailDate"></div>
+            
+            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 mb-3 flex items-center justify-between">
+                <span class="text-xs font-bold text-emerald-800">合計カロリー</span>
+                <span class="text-xl font-black text-emerald-700"><span id="detailTotalCal">0</span> kcal</span>
             </div>
-            <div style="font-size: 0.85rem; color: #999; margin-bottom: 12px;" id="detailDate"></div>
-            <div style="margin-bottom: 12px;">
-                <label style="font-size: 0.85rem; color: #666; margin-bottom: 4px;">含まれる食材:</label>
-                <div id="detailFoodsList" style="max-height: 150px; overflow-y: auto; background: #f9f9f9; padding: 8px; border-radius: 8px; border: 1px solid var(--border-color);"></div>
+
+            <div class="mb-4">
+                <label class="block text-xs font-bold text-gray-600 mb-1.5">含まれる食材</label>
+                <div id="detailFoodsList" class="max-h-44 overflow-y-auto bg-gray-50 p-3 rounded-xl border border-gray-200 space-y-1.5 text-sm"></div>
             </div>
-            <div class="modal-actions">
-                <button class="modal-btn modal-btn-cancel" onclick="closeDetailModal()">閉じる</button>
-                <button class="modal-btn" style="background: #d32f2f; color: white;" id="detailDeleteBtn">削除する</button>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="closeDetailModal()" class="py-2.5 rounded-xl font-bold text-sm bg-gray-100 text-gray-600">閉じる</button>
+                <button id="detailDeleteBtn" class="py-2.5 rounded-xl font-bold text-sm bg-red-600 text-white">削除する</button>
             </div>
         </div>
     </div>
 
-    <!-- カスタムメッセージ確認モーダル（削除確認用） -->
-    <div id="confirmModal" class="modal-overlay">
-        <div class="modal-content" style="max-width: 380px; text-align: center;">
-            <div class="modal-title" style="color: #d32f2f;">⚠️ 削除の確認</div>
-            <p id="confirmMessage" style="font-size: 0.95rem; color: #444; margin-bottom: 16px; line-height: 1.5;"></p>
-            <div class="modal-actions">
-                <button class="modal-btn modal-btn-cancel" onclick="closeConfirmModal()">キャンセル</button>
-                <button id="confirmSubmitBtn" class="modal-btn" style="background: #d32f2f; color: white;">削除する</button>
+    <!-- カスタム確認ダイアログ -->
+    <div id="confirmModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-3xl p-5 w-full max-w-xs text-center shadow-2xl modal-pop">
+            <div class="text-base font-extrabold text-red-600 mb-2">⚠️ 削除の確認</div>
+            <p id="confirmMessage" class="text-sm text-gray-600 mb-5 leading-relaxed"></p>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="closeConfirmModal()" class="py-2.5 rounded-xl font-bold text-sm bg-gray-100 text-gray-600">キャンセル</button>
+                <button id="confirmSubmitBtn" class="py-2.5 rounded-xl font-bold text-sm bg-red-600 text-white">削除する</button>
             </div>
         </div>
     </div>
 
-    <div id="toast" class="toast">保存しました！</div>
+    <!-- トースト通知 -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 bg-gray-900/90 text-white px-4 py-2 rounded-full text-xs font-bold shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50 whitespace-nowrap">
+        保存しました！
+    </div>
 
     <script>
+        // カテゴリ定義（フリック切り替え順：「すべて」を一番右に配置）
+        const CATEGORIES = [
+            { name: '野菜', icon: '🥬' },
+            { name: 'キノコ', icon: '🍄' },
+            { name: '果物', icon: '🍎' },
+            { name: '肉', icon: '🥩' },
+            { name: '魚', icon: '🐟' },
+            { name: '穀物', icon: '🌾' },
+            { name: '海藻', icon: '🌿' },
+            { name: '飲み物', icon: '🥛' },
+            { name: 'タレ系', icon: '🧂' },
+            { name: 'その他', icon: '🥚' },
+            { name: 'すべて', icon: '✨' }
+        ];
+
+        const FOOD_CATEGORIES_ONLY = CATEGORIES.filter(c => c.name !== 'すべて').map(c => c.name);
+
         let db = null;
-        let currentFilter = 'すべて';
-        let selectedFoodMap = new Map(); 
+        let currentCategoryIndex = 0; // 初期状態は一番左（「野菜」）に設定
+        let selectedFoodMap = new Map(); // id -> quantity
+        let isDrawerOpen = false;
+        let pendingDeleteAction = null;
+
         let foods = JSON.parse(localStorage.getItem('simple_tab_calorie_foods')) || [
             { id: 1, name: 'バナナ (1本)', calorie: 86, category: '果物' },
             { id: 2, name: 'ゆで卵 (1個)', calorie: 76, category: 'その他' },
@@ -602,204 +363,484 @@
             { id: 5, name: 'わかめ (10g)', calorie: 16, category: '海藻' },
             { id: 6, name: 'ポン酢 (大さじ1)', calorie: 13, category: 'タレ系' },
             { id: 7, name: 'しめじ (100g)', calorie: 18, category: 'キノコ' },
-            { id: 8, name: '牛乳 (200ml)', calorie: 134, category: '飲み物' }
+            { id: 8, name: '牛乳 (200ml)', calorie: 134, category: '飲み物' },
+            { id: 9, name: '白米 (150g)', calorie: 234, category: '穀物' },
+            { id: 10, name: '鮭の切り身 (1切れ)', calorie: 138, category: '魚' }
         ];
 
-        // 削除確認カスタムメッセージ用のコールバック保持変数
-        let pendingDeleteAction = null;
-
-        // カスタム確認メッセージモーダルを開く
-        function showConfirmDialog(message, onConfirm) {
-            document.getElementById('confirmMessage').textContent = message;
-            pendingDeleteAction = onConfirm;
-            document.getElementById('confirmModal').classList.add('active');
-        }
-
-        // カスタム確認メッセージモーダルを閉じる
-        function closeConfirmModal() {
-            document.getElementById('confirmModal').classList.remove('active');
-            pendingDeleteAction = null;
-        }
-
-        // 確認モーダルの削除ボタン押下時のハンドラ
-        document.getElementById('confirmSubmitBtn').onclick = function() {
-            if (pendingDeleteAction) {
-                pendingDeleteAction();
-            }
-            closeConfirmModal();
-        };
-
-        // IndexedDB初期化
-        function initIndexedDB() {
-            const request = indexedDB.open('CalorieAppDB', 1);
-
-            request.onerror = (event) => {
-                console.error("IndexedDB error:", event.target.error);
-            };
-
-            request.onupgradeneeded = (event) => {
-                const dbInstance = event.target.result;
-                if (!dbInstance.objectStoreNames.contains('meals')) {
-                    dbInstance.createObjectStore('meals', { keyPath: 'id', autoIncrement: true });
-                }
-            };
-
-            request.onsuccess = (event) => {
-                db = event.target.result;
-                loadSavedMeals();
-            };
-        }
-
+        // 初期化
         function init() {
             generateAppIcons();
+            renderCategoryBar();
+            renderCategoryRadios();
+            setupSwipeGesture();
+            setupFormEnterNavigation();
             initIndexedDB();
             updateLists();
+
+            // 初期選択の一番右タブへスクロール位置を合わせる
+            setTimeout(() => {
+                const activeTab = document.getElementById(`cat-tab-${currentCategoryIndex}`);
+                if (activeTab) {
+                    activeTab.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' });
+                }
+            }, 50);
         }
 
-        // iPhoneホーム画面用アイコン（画像をHTML内に埋め込み、外部ファイル不要）
+        // 食材登録画面のEnterキー連続移動＆登録設定
+        function setupFormEnterNavigation() {
+            const foodNameInput = document.getElementById('foodName');
+            const foodCalorieInput = document.getElementById('foodCalorie');
+            const addCategoryContainer = document.getElementById('addCategoryRadios');
+
+            // 1. 食材名でEnter -> カロリー欄へ移動
+            foodNameInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.isComposing) {
+                    e.preventDefault();
+                    foodCalorieInput.focus();
+                }
+            });
+
+            // 2. カロリー欄でEnter -> カテゴリ選択エリアへフォーカス移動
+            foodCalorieInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.isComposing) {
+                    e.preventDefault();
+                    const checkedRadio = addCategoryContainer.querySelector('input[type="radio"]:checked') || addCategoryContainer.querySelector('input[type="radio"]');
+                    if (checkedRadio) {
+                        checkedRadio.focus();
+                    }
+                }
+            });
+
+            // 3. カテゴリラジオボタン上でEnter -> 食材を登録して食材名欄へ戻る
+            addCategoryContainer.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.isComposing) {
+                    e.preventDefault();
+                    addFoodMaster();
+                    foodNameInput.focus();
+                }
+            });
+
+            // 4. 料理完成モーダルの料理名欄でEnter -> そのまま保存して完成
+            const modalMealNameInput = document.getElementById('modalMealName');
+            modalMealNameInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.isComposing) {
+                    e.preventDefault();
+                    saveMealToIDB();
+                }
+            });
+        }
+
+        // アイコン生成
         function generateAppIcons() {
-            const iconDataUrl = 'data:image/png;base64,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8o+/9W/e+eD33H5159c++yvf+9BP/sZnP3mzv7a3ufNvfvP3f/qnf1p0XvF/59X4y3/5997149/6X7/3zV++8+1f/cRvv/t9H/jQ331p5+6X299+af2Z63uX39h+7db2G/u9vVa7dfm1N4MwfN+HHnvnx75/9/rG3f/51X/1mT/8n288+6v/71/86e9+/o8+8O13eX/8i+74+N67v3t3d2d37cYn/uTXJ+46+/iPfHhrd9/3+3EcmzB56/e8669++6v//J//426/7VeqQimllJBCKCGEUG5V2N5YtfE7v/Lbv/fL//mP/+f/+O9f+O/j42Pe/t/76n+919nbG2yur29t7+xtb+2ubG09/8bzp88cu7t1+70f+Oip88ef+9qzf/yH//c/++5/+v0f+26h7P/8Z7/1y//7//rDP/rfP/Xjf/d7P/g9P/9H//H3/uI3l2eP/8gPfv/73/2D73n7B954+flf+s//7D/8wf/+sT/548uX/0oIYa39F9/+c+9+94dfv3npk1949l/+7L9cX21944/+6h9+9/f8w//x819843u/5xP/+i9+40/eeP3l/cHeZrvd6u/vbO3ubO0+d+nL7377d506+fb/89f/5LOf/8L3fuLv9Pv9v/4bf62U2N549fVXP/M9P/zI4uLFa1fe+Pyf/9kf/9J/+t/+5T/8/h/6R3/wlX/33V//q+994lP/4p998G/9/b8y3P/j577wx5/+3d/44//0z/7h9333d/zk4+/7wE996p9928f+1t9+/8d/+Z//78fPPvzjP/xTH/v2H3jn91w8ff93f+yH7959o9/v77b3t3a39wbbg+GAh61bV7/0x/9s+9W1j37sx37nN3733//z/+f3f/P3/uR//4v3fvSHf+Nnf/rR9z1a/a3/Y6e1+/99+mP/53d++8M/+M0/+gM/+O/+5D/8/i/958999jf/+u/+w7/88i9+4fX/8o73f+z+h35I749tPX91f+Xq2//63/w3v/v/PP7o+7/jJ771W7/1b/zT//xLv/+xR3/w7Y885g+uX/i935j69V998w/+58UXXr6y+n/97S/8wX9cuv9nPvx9H/n4h35m6p2f8C5+6C9/9kMf+vDf+p2f/5Uf/4k/f+zBH3j7D3z/7/7cL731w+86f+/549//n1/4vU+89d6Pv/eD3/W3fuJn/vr3f++P/+tfeuf7f2B2Zry+dOb0P/3533j+X9vHHz3y4OljTz/7zD/+hX/0//x//89f/uHf/j//w//x13/+5/7oV3/+9//v3/1n//T/2N5o/c7P//zP/+r//cK/+/v/7L//8q994n+5+8K3f+a3/+e3feL7jtyY6b+yNnj65x9934c+84f/9Z/9/M984fN/9m9//t/++X/9/W/72Hd95498z90Xfvf/+bX/9N//w79v7++tb629euU13w/e/8Hv/cKffvGfv+P/+dP//n8/dPyht77vB54987mPf+wH71x67pW/+t9vXfq1f/mrv/3U83/+0Y9969/72R//lX/4L/7qP/zR5/7sV/7f//q7f/9f/B8//4s/+7H/72/+9L/+8b/4vT957vln/s3v/fJ3fe8j3/+4+7/99P/r937u+r/8r//u3/72k+/99m//N7/1S5/6+3/3O/6fv/c9v/6L/+K3f/aLf/7H/9tP/pOf+Y4f+7n/8O/+1c/+7G+O1ca+7cd+9I9++b//+A/+g3/x4//gP/2zn//vP//zn/j4j/3s7/7+D3739/7oP/m7v/iLP/sLv/w/P/O7//P3fvef/MNPfv7Pfu93f+Xf/9Zv/cbv/94/++9/+C/+y3/8h5/9b//lP/zuL37p9z/64H/45z/10d977l1z0z/83b/6W7/1z3/oX/7z973rQz9+4+d/+qf+1e/+6q/+q//4v7769H/6t7/0r3/q3/zc3/23//jT/+e/+d/+/X/41V/6pT/+j7//4/9n95f/3W/+g8//3J/90b/4/O994hM/8jM/9uP/6Gd+5ud+4Zd+7md+/qd/7id/6R/+95/5qX/5K7/2n3/h53/5p3/+p//1//ZLP/Wjf/89H/jYj/29f/R93/4Pvu3DH/n4N/7AD/7cP/v+7/3gB3/kHzz9m//6W5//5//7T/+T/+Nf/a0/fd34/8v4//9//Mef/cGf/dG/+bf+3o/9n3/x/f/+R//h3332p3/5d3/yJ//9b//aL/zav/7lX/l3P/9Lv/hLv/7rf+8HP/7f/u+/++8/89n/93t/+Eee+91/+s/+xS/92I9969/4/h/8lZ/8J5/83f/t67/571/6H//3z/6vn/p7/+jHPvK93/09P/69f/O7fvj7vv/b/u6P/d3PfvK//5sf+8f/+j/9m4//3I/86d/9vX/6kz/yS3/nM7/2k//p53/xp3/yZ3/+V375Z//vL37y1z7zX37zX/7zH/2+f/rLP/3vP/Pzf/dHf+K//Y+f+a3f+D8+9bf+wT/+6f/8z3/iN3/4Z//w03/8/37y93/9t3779/70X/z3f/5//6Pv/+f/40e/829/38f/n7/z+5/9mZ/945/9+Z/7jZ//qZ/8p3//5/7uj33/3/j+j3//P//1X/vH//Y/+o9/8k9/+09+9pd+93d+5Z/90//4D77nu37iH/34T//MT/+3n/3n//23f+Uff/8/+bHf+cT3/NSP/8g/+Mn//bX/9tGP/sDff/7J23/juz8+2/7yN/7wE+94y7d96H0f++3/+p9/+P/+m+9994/+xN/9b9/8g996x7e998M/9v3/7u//779x98N//1f+/j/94x/50V/4Z7/1I9/+T//mD37wB7/zO37wG/74f//H7/q2D//6f/n5n/8/fuV7f+gnf+5nfuLnf+0Xvuv7vv/jf+/7f+znf+Znf/b/+tQvfOo//8pP/9jP/vJ//9lf/eX/9M9/9u/+8O9+/3d827e+76d/43d+4Qd+4p9889961/t+8P968i9/7F//z898+rf+xU/+1H//7L/78d/84z/6n//jJ3/y//5n//6f/eJP/fTf/65//L0/9L0/+l2f/I+f+rF//4v/9N//4s//m3/3z//fH/35/+PnfvIn/8u/+Z9/+W/8o5/+b//z53/n1//jf/7n//5f/K//7id+5sd//Id+6Gd/6ld/9hd/5Wd/4v/8qV/5mX/6I//8277l+/6vv/O9n/63P/m/fvr//pGf+pVf+bmf+tmf+cmf/rmf+vmf/emPf+N3f8+3fO+P/r2f+K9/+B9+7Vd/9af+5Q/97W/+3o/+8Ld930999+//19/73//77/z+r//yP/97n/q9X/m13/qlz/63n/+P/+yX/9eP/+jP/Z+f+MFP/siv/95v//gP/+h//9RP/cTv/PL3/9zP//3v/vGf/eUff9+3fPPfvP2F//bT//BTP/Vzf+ef/Iuf/7//0z//pT/9D7/2G//45379p3/+P//oD//sP/1PP/2P/9lP/sCP/dzP/Yuf/19/+id/9m99+4/9w8/82o//63/6v3/6P/3z3/jVn/2Fv/23fuKf/9h//A9/9G/+3K/+0n/94V/8sR/4sR/98f/5G7/+q5/8z3/n+7/jh//RP/j+n/7R3/3N3/kP/+r//Nlf+tXf+I9/73//F7/+z3/+F3/+n/6Tn/z7//3nfv2n/ulP/fj//aO/+x//3e/82g/87Hd/109/97/9n5/7zF/80z/+9//i+37+5376n3zfj/7w9/z8T//7v/uPP/t7/+P/+a8/9pM/90/+1t//j5/5i3/+k//uX/7+H/2b3/7pH//3/+onfuRn/9Z3fu93/vD3/+7P/8R/+43f+sSf/8av/+w/+tff+aP/77d+y0ff9+l/97/93K/83k//2E/+q3/5o7/+47/6v3/3x3741//gX/78z/3fH/+eH/uO/+s7f+mXfvEXf/H/+L//5f/1G7/+C7/48/98s7t55tix937ggx/+xre85z0fePf7vuW93/qe7/n+j/717/z7P/3jP/WTP/9z/+hH//P//tN/+y//y/e//30//6u/89/+97/9b7/rB/76d37vj/3dX/qpn/7Hf+8//oOf+8V/9y/+4U/82P/63d/7nd/9+z//cz//83/0Oz/xcz/3cz/xT374R/7hz//3n/yJn/zXf+sffuZ3fu/H/+F//b/+8ff8w9/53O/9+O/+0g9876/+3b/1M//xR/7uj/767/+H//c7/v6P//0f+H9/6v/89B/+4D/+5z/88T/80R/4j3/j+372W7/z53/zP//3n/xPP/x3f+T7/9GP/ej/8yP/4z/8/H/4Z//8t37zH/2n3/yNH//R//Vzv/Qvv/fHf/RH/+6P/8RP/ZNPfP4nPv87P/Obf/jZ3/2X3/v9P/eLP/fDP/dLP/d//vy//o+f+f/+3b//2V/+F//qR37wx37m3/zy9/78T/38j/7S//tTv/7z3/y+v/X44/f/9O/88g/+4//r+//Rj/z4v/m1f/2//9hP//f/+h9+8n/81//5f/zE//lPfv5n/+kP/fRP/sT/9U9/4+d+/d/92m/84n/8o7/5Xd/xI3/j2//2//kT/+3bf+DH//G3fuK//cE//o0/++lf+M+f+uVf/h9/9/9676Nf/93//u3/3z/+5f/+D/7u//7bP/l//9RP/Ndv/qH/8rM/+99++qd+5t/+/A/85M/833/r//z1//hPfvqHfvrnfvG3fu2f/8hP/fLP/eIP/Nj/8w++94f+4z//p9/2Pd/7vT/6fT/2Az/+3d/+bX/r//r2H/iRH/n4z//0f/+Jn/wXP/J3fvzv/bNf/p2f+qdf/JOf//Rf/c6P/P3/85f+/c/+zD/90z//3T/6zd//o3/jh374p//h//4//uB//Ksf/oH/96O/+6/+1a//0r/7P37y5//dP/7nv/9LP/eT/+nH/t/v+rZ/8i9+8p//97/66Z/+y//1Uz/7H37l//r5n/s3P/8ff/nXfu2nfuZffu9P/fJ3fe+v//ovfOpf/Ktf+K3/+2//8P/x+M+2PvE9P/2P/99/8T3f/zP/+Ad++t//4g/98E/83I/91H/4w//5+f/4z3/1//nHf/jLv/1vfuHnf+bHf/Ln/slP/Nj/+2M/84//2b/8V7/+f//X3/y1X/gPP/4zv/VLP/mTf/e3f+17P/Z9P/yDP/j3f/oXfvP3fu3Hf/THf+qffOev/fL//Z9+43d/45/+xD/+337xP/7wP/zBn/upf/o7/+oHfvqn/+6/+f9+6md+/if//n/99R/7pR/8N7/+q7/xK//qP/ybn/uZX/r3v/0rP/V//JNf/Klf+89/91d+63d/4n//7//r93/hZ372H/7H3/3xn/n9n/t//us/+e//+b/+/b/8r37vX/6vf/v/fN/3fPzvvf9bP/a9P/qDv/b//qevP/uX/9vf/Ymf/5l/9/f/8f/xQ7/5E//8x37+x/6vn/ypH/8Hv/5rf//7/+7v/rPv/Nkf/dFf/J8/93P/7f/6V//1v/+HX/iVn/vX//1f/up//5X/87d+/l/8q//0q7/0T/7rf/r53/qt3/j07/7aT//6f/3k//vrv/S7v/n/fu73f/93/s1v/t6v/dbP/4f/+5//yP/933/6n/7nX/z//t8Pfvj4+57/3X/67/7jD/7c73zwB37tW7/1b/zYz/4fv/Jzv/Tbf/gH//l3f/5nfv3Hf+5nf+7n/8PP/fLf+6Ef+O5/8L0//8//0b/59Z/8+X/5a7/1E7/8H/7b//qFX/5//94P/dg/+9lf/rEf/Yef+eX/8iM/9dO/98/+8//3c/8/4H9d/P89B9AAAAAASUVORK5CYII=';
+            const iconDataUrl = 'data:image/png;base64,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8o+/9W/e+eD33H5159c++yvf+9BP/sZnP3mzv7a3ufNvfvP3f/qnf1p0XvF/59X4y3/5997149/6X7/3zV++8+1f/cRvv/t9H/jQ331p5+6X299+af2Z63uX39h+7db2G/u9vVa7dfm1N4MwfN+HHnvnx75/9/rG3f/51X/1mT/8n288+6v/71/86e9+/o8+8O13eX/8i+74+N67v3t3d2d37cYn/uTXJ+46+/iPfHhrd9/3+3EcmzB56/e8669++6v//J//426/7VeqQimllJBCKCGEUG5V2N5YtfE7v/Lbv/fL//mP/+f/+O9f+O/j42Pe/t/76n+919nbG2yur29t7+xtb+2ubG09/8bzp88cu7t1+70f+Oip88ef+9qzf/yH//c/++5/+v0f+26h7P/8Z7/1y//7//rDP/rfP/Xjf/d7P/g9P/9H//H3/uI3l2eP/8gPfv/73/2D73n7B954+flf+s//7D/8wf/+sT/548uX/0oIYa39F9/+c+9+94dfv3npk1949l/+7L9cX21944/+6h9+9/f8w//x819843u/5xP/+i9+40/eeP3l/cHeZrvd6u/vbO3ubO0+d+nL7377d506+fb/89f/5LOf/8L3fuLv9Pv9v/4bf62U2N549fVXP/M9P/zI4uLFa1fe+Pyf/9kf/9J/+t/+5T/8/h/6R3/wlX/33V//q+994lP/4p998G/9/b8y3P/j577wx5/+3d/44//0z/7h9333d/zk4+/7wE996p9928f+1t9+/8d/+Z//78fPPvzjP/xTH/v2H3jn91w8ff93f+yH7959o9/v77b3t3a39wbbg+GAh61bV7/0x/9s+9W1j37sx37nN3733//z/+f3f/P3/uR//4v3fvSHf+Nnf/rR9z1a/a3/Y6e1+/99+mP/53d++8M/+M0/+gM/+O/+5D/8/i/958999jf/+u/+w7/88i9+4fX/8o73f+z+h35I749tPX91f+Xq2//63/w3v/v/PP7o+7/jJ771W7/1b/zT//xLv/+xR3/w7Y885g+uX/i935j69V998w/+58UXXr6y+n/97S/8wX9cuv9nPvx9H/n4h35m6p2f8C5+6C9/9kMf+vDf+p2f/5Uf/4k/f+zBH3j7D3z/7/7cL731w+86f+/549//n1/4vU+89d6Pv/eD3/W3fuJn/vr3f++P/+tfeuf7f2B2Zry+dOb0P/3533j+X9vHHz3y4OljTz/7zD/+hX/0//x//89f/uHf/j//w//x13/+5/7oV3/+9//v3/1n//T/2N5o/c7P//zP/+r//cK/+/v/7L//8q994n+5+8K3f+a3/+e3feL7jtyY6b+yNnj65x9934c+84f/9Z/9/M984fN/9m9//t/++X/9/W/72Hd95498z90Xfvf/+bX/9N//w79v7++tb629euU13w/e/8Hv/cKffvGfv+P/+dP//n8/dPyht77vB54987mPf+wH71x67pW/+t9vXfq1f/mrv/3U83/+0Y9969/72R//lX/4L/7qP/zR5/7sV/7f//q7f/9f/B8//4s/+7H/72/+9L/+8b/4vT957vln/s3v/fJ3fe8j3/+4+7/99P/r937u+r/8r//u3/72k+/99m//N7/1S5/6+3/3O/6fv/c9v/6L/+K3f/aLf/7H/9tP/pOf+Y4f+7n/8O/+1c/+7G+O1ca+7cd+9I9++b//+A/+g3/x4//gP/2zn//vP//zn/j4j/3s7/7+D3739/7oP/m7v/iLP/sLv/w/P/O7//P3fvef/MNPfv7Pfu93f+Xf/9Zv/cbv/94/++9/+C/+y3/8h5/9b//lP/3vP/Lzf/dHf+K//Y+f+a3f+D8+9bf+wT/+6f/8z3/iN3/4Z//0f/6//9NP/sCP/dzP/Yuf/19/+id/9m99+4/9w8/82o//63/6v3/6P/3z3/jVn/2Fv/23fuKf/9h//A9/9G/+3K/+0n/94V/8sR/4sR/98f/5G7/+q5/8z3/n+7/jh//RP/j+n/7R3/3N3/kP/+r//Nlf+tXf+I9/73//F7/+z3/+F3/+n/6Tn/z7//3nfv2n/ulP/fj//aO/+x//3e/82g/87Hd/109/97/9n5/7zF/80z/+9//i+37+5376n3zfj/7w9/z8T//7v/uPP/t7/+P/+a8/9pM/90/+1t//j5/5i3/+k//uX/7+H/2b3/7pH//3/+onfuRn/9Z3fu93/vD3/+7P/8R/+43f+sSf/8av/+w/+tff+aP/77d+y0ff9+l/97/93K/83k//2E/+q3/5o7/+47/6v3/3x3741//gX/78z/3fH/+eH/uO/+s7f+mXfvEXf/H/+L//5f/1G7/+C7/48/98s7t55tix937ggx/+xre85z0fePf7vuW93/qe7/n+j/717/z7P/3jP/WTP/9z/+hH//P//tN/+y//y/e//30//6u/89/+97/9b7/rB/76d37vj/3dX/qpn/7Hf+8//oOf+8V/9y/+4U/82P/63d/7nd/9+z//cz//83/0Oz/xcz/3cz/xT374R/7hz//3n/yJn/zXf+sffuZ3fu/H/+F//b/+8ff8w9/53O/9+O/+0g9876/+3b/1M//xR/7uj/767/+H//c7/v6P//0f+H9/6v/89B/+4D/+5z/88T/80R/4j3/j+372W7/z53/zP//3n/xPP/x3f+T7/9GP/ej/8yP/4z/8/H/4Z//8t37zH/NWv/X44/f/9O/88g/+4//r+//Rj/z4v/m1f/2//9hP//f/+h9+8n/81//5f/zE//lPfv5n/+kP/fRP/sT/9U9/4+d+/d/92m/84n/8o7/j2//2//kT/+3bf+DH//G3fuK//cE//o0/++lf+M+f+uVf/h9/9/9676Nf/93//u3/3z/+5f/+D/7u//7bP/l//9RP/Ndv/qH/8rM/+99++qd+5t/+/A/85M/833/r//z1//hPfvqHfvrnfvG3fu2f/8hP/fLP/eIP/Nj/8w++94f+4z//p9/2Pd/7vT/6fT/2Az/+3d/+bX/r//r2H/iRH/n4z//0f/+Jn/wXP/J3fvzv/bNf/p2f+qdf/JOf//Rf/c6P/P3/85f+/c/+zD/90z//3T/6zd//o3/jh374p//h//4//uB//Ksf/oH/96O/+6/+1a//0r/7P37y5//dP/7nv/9LP/eT/+nH/t/v+rZ/8i9+8p//97/66Z/+y//1Uz/7H37l//r5n/s3P/8ff/nXfu2nfuZffu9P/fJ3fe+v//ovfOpf/Ktf+K3/+2//8P/x+M+2PvE9P/2P/99/8T3f/zP/+Ad++t//4g/98E/83I/91H/4w//5+f/4z3/1//nHf/jLv/1vfuHnf+bHf/Ln/slP/Nj/+2M/84//2b/8V7/+f//X3/y1X/gPP/4zv/VLP/mTf/e3f+17P/Z9P/yDP/j3f/oXfvP3fu3Hf/THf+qffOev/fL//Z9+43d/45/+xD/+337xP/7wP/zBn/upf/o7/+oHfvqn/+6/+f9+6md+/if//n/99R/7pR/8N7/+q7/xK//qP/ybn/uZX/r3v/0rP/V//JNf/Klf+89/91d+63d/4n//7//r93/hZ372H/7H3/3xn/n9n/t//us/+e//+b/+/b/8r37vX/6vf/v/fN/3fPzvvf9bP/a9P/qDv/b//qevP/uX/9vf/Ymf/5l/9/f/8f/xQ7/5E//8x37+x/6vn/ypH/8Hv/5rf//7/+7v/rPv/Nkf/dFf/J8/93P/7f/6V//1v/+HX/iVn/vX//1f/up//5X/87d+/l/8q//0q7/0T/7rf/r53/qt3/j07/7aT//6f/3k//vrv/S7v/n/fu73f/93/s1v/t6v/dbP/4f/+5//yP/933/6n/7nX/z//t8Pfvj4+57/3X/67/7jD/7c73zwB37tW7/1b/zYz/4fv/Jzv/Tbf/gH//l3f/5nfv3Hf+5nf+7n/8PP/fLf+6Ef+O5/8L0//8//0b/59Z/8+X/5a7/1E7/8H/7b//qFX/5//94P/dg/+9lf/rEf/Yef+eX/8iM/9dO/98/+8//3c/8/4H9d/P89B9AAAAAASUVORK5CYII=';
             const appleIconLink = document.getElementById('appleTouchIcon');
             const favIconLink = document.getElementById('faviconIcon');
             if (appleIconLink) appleIconLink.href = iconDataUrl;
             if (favIconLink) favIconLink.href = iconDataUrl;
         }
 
-        // タブ切り替え関数
+        // IndexedDB初期化
+        function initIndexedDB() {
+            const request = indexedDB.open('CalorieAppDB', 1);
+            request.onerror = (e) => console.error("IndexedDB error:", e.target.error);
+            request.onupgradeneeded = (e) => {
+                const dbInstance = e.target.result;
+                if (!dbInstance.objectStoreNames.contains('meals')) {
+                    dbInstance.createObjectStore('meals', { keyPath: 'id', autoIncrement: true });
+                }
+            };
+            request.onsuccess = (e) => {
+                db = e.target.result;
+                loadSavedMeals();
+            };
+        }
+
+        // メインタブ切り替え
         function switchTab(tabName) {
-            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
-            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            const btnCalc = document.getElementById('tabBtnCalc');
+            const btnMeals = document.getElementById('tabBtnMeals');
+            const tabCalc = document.getElementById('tab-calc');
+            const tabMeals = document.getElementById('tab-meals');
+            const bottomTray = document.getElementById('bottomTray');
 
             if (tabName === 'calc') {
-                document.querySelector('.tab-btn:nth-child(1)').classList.add('active');
-                document.getElementById('tab-calc').classList.add('active');
+                btnCalc.className = 'py-1.5 text-sm font-bold rounded-lg bg-white text-emerald-700 shadow-sm transition-all';
+                btnMeals.className = 'py-1.5 text-sm font-bold rounded-lg text-gray-500 hover:text-gray-700 transition-all';
+                tabCalc.classList.remove('hidden');
+                tabMeals.classList.add('hidden');
+                bottomTray.classList.remove('hidden');
             } else {
-                document.querySelector('.tab-btn:nth-child(2)').classList.add('active');
-                document.getElementById('tab-meals').classList.add('active');
+                btnMeals.className = 'py-1.5 text-sm font-bold rounded-lg bg-white text-emerald-700 shadow-sm transition-all';
+                btnCalc.className = 'py-1.5 text-sm font-bold rounded-lg text-gray-500 hover:text-gray-700 transition-all';
+                tabMeals.classList.remove('hidden');
+                tabCalc.classList.add('hidden');
+                bottomTray.classList.add('hidden');
+                toggleDrawer(false);
                 loadSavedMeals();
             }
         }
 
-        // カテゴリフィルター切り替え＋アンカー（スクロール）移動
-        function setCategoryFilter(category) {
-            currentFilter = category;
-            document.querySelectorAll('.filter-btn').forEach(btn => {
-                if (btn.textContent === category) {
-                    btn.classList.add('active');
-                } else {
-                    btn.classList.remove('active');
-                }
+        // カテゴリバー描画
+        function renderCategoryBar() {
+            const bar = document.getElementById('categoryBar');
+            bar.innerHTML = '';
+            CATEGORIES.forEach((cat, idx) => {
+                const isActive = idx === currentCategoryIndex;
+                const btn = document.createElement('button');
+                btn.id = `cat-tab-${idx}`;
+                btn.className = `shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1 transition-all ${
+                    isActive 
+                    ? 'bg-emerald-600 text-white shadow-sm scale-105' 
+                    : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+                }`;
+                btn.innerHTML = `<span>${cat.icon}</span><span>${cat.name}</span>`;
+                btn.onclick = () => selectCategory(idx);
+                bar.appendChild(btn);
             });
-            updateLists();
+        }
 
-            // フィルターエリア（食材リスト上部）へスムーズにスクロール
-            const filterAnchor = document.getElementById('filterContainer');
-            if (filterAnchor) {
-                filterAnchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        // カテゴリ選択処理（方向指定でアニメーション）
+        function selectCategory(newIndex, direction = null) {
+            if (newIndex < 0) newIndex = CATEGORIES.length - 1;
+            if (newIndex >= CATEGORIES.length) newIndex = 0;
+
+            const prevIndex = currentCategoryIndex;
+            currentCategoryIndex = newIndex;
+
+            renderCategoryBar();
+
+            // アクティブなカテゴリタブを中央付近に自動スクロール
+            const activeTab = document.getElementById(`cat-tab-${newIndex}`);
+            if (activeTab) {
+                activeTab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            }
+
+            // リスト描画とスライドアニメーション適用
+            const grid = document.getElementById('masterGrid');
+            grid.classList.remove('anim-slide-right', 'anim-slide-left');
+            void grid.offsetWidth; // reflow強制
+
+            if (direction === 'left') {
+                grid.classList.add('anim-slide-right'); // 次へ（右からスライドイン）
+            } else if (direction === 'right') {
+                grid.classList.add('anim-slide-left');  // 前へ（左からスライドイン）
+            } else if (newIndex > prevIndex) {
+                grid.classList.add('anim-slide-right');
+            } else if (newIndex < prevIndex) {
+                grid.classList.add('anim-slide-left');
+            }
+
+            renderFoodGrid();
+        }
+
+        // 左右フリック（スワイプ）ジェスチャー設定
+        function setupSwipeGesture() {
+            const swipeArea = document.getElementById('swipeArea');
+            let touchStartX = 0;
+            let touchStartY = 0;
+            let touchEndX = 0;
+            let touchEndY = 0;
+
+            swipeArea.addEventListener('touchstart', (e) => {
+                touchStartX = e.changedTouches[0].screenX;
+                touchStartY = e.changedTouches[0].screenY;
+            }, { passive: true });
+
+            swipeArea.addEventListener('touchend', (e) => {
+                touchEndX = e.changedTouches[0].screenX;
+                touchEndY = e.changedTouches[0].screenY;
+                handleSwipe();
+            }, { passive: true });
+
+            // PCマウスドラッグでも簡易フリック対応
+            let isMouseDown = false;
+            swipeArea.addEventListener('mousedown', (e) => {
+                if (e.target.closest('button')) return;
+                isMouseDown = true;
+                touchStartX = e.screenX;
+                touchStartY = e.screenY;
+            });
+            swipeArea.addEventListener('mouseup', (e) => {
+                if (!isMouseDown) return;
+                isMouseDown = false;
+                touchEndX = e.screenX;
+                touchEndY = e.screenY;
+                handleSwipe();
+            });
+
+            function handleSwipe() {
+                const diffX = touchEndX - touchStartX;
+                const diffY = touchEndY - touchStartY;
+                const minSwipeDistance = 45;
+
+                // 縦スクロールよりも横移動が大きい場合のみフリック判定
+                if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > minSwipeDistance) {
+                    if (diffX < 0) {
+                        // 左へフリック -> 次のカテゴリへ
+                        selectCategory(currentCategoryIndex + 1, 'left');
+                    } else {
+                        // 右へフリック -> 前のカテゴリへ
+                        selectCategory(currentCategoryIndex - 1, 'right');
+                    }
+                }
             }
         }
 
-        // トースト通知表示
-        function showToast(message) {
-            const toast = document.getElementById('toast');
-            toast.textContent = message;
-            toast.classList.add('show');
-            setTimeout(() => {
-                toast.classList.remove('show');
-            }, 2000);
+        // 食材カードをタップして追加（+1）
+        function incrementFood(id) {
+            const currentQty = selectedFoodMap.get(id) || 0;
+            selectedFoodMap.set(id, currentQty + 1);
+            
+            // 触覚フィードバック（対応端末のみ）
+            if (navigator.vibrate) navigator.vibrate(12);
+            
+            renderFoodGrid();
+            updateTrayUI();
         }
 
-        // 食材管理モーダルを開閉
-        function openFoodManageModal() {
-            document.getElementById('foodManageModal').classList.add('active');
-        }
-        function closeFoodManageModal() {
-            document.getElementById('foodManageModal').classList.remove('active');
+        // 個数減少・削除（-1）
+        function decrementFood(id, event) {
+            if (event) event.stopPropagation();
+            const currentQty = selectedFoodMap.get(id) || 0;
+            if (currentQty <= 1) {
+                selectedFoodMap.delete(id);
+            } else {
+                selectedFoodMap.set(id, currentQty - 1);
+            }
+            if (navigator.vibrate) navigator.vibrate(10);
+
+            renderFoodGrid();
+            updateTrayUI();
         }
 
-        // モーダルを開く
-        function openSaveModal() {
-            if (selectedFoodMap.size === 0) {
-                showToast('食材を1つ以上選択してください。');
+        // 選択全クリア
+        function clearSelection() {
+            selectedFoodMap.clear();
+            toggleDrawer(false);
+            renderFoodGrid();
+            updateTrayUI();
+            showToast('選択をクリアしました');
+        }
+
+        // 食材カードグリッドの描画
+        function renderFoodGrid() {
+            const grid = document.getElementById('masterGrid');
+            const currentCatName = CATEGORIES[currentCategoryIndex].name;
+
+            if (foods.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-12 text-gray-400 text-sm">食材が登録されていません。<br>右上の「食材登録・管理」から追加してください。</div>`;
                 return;
             }
 
+            let sortedFoods = [...foods].sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+            const filtered = currentCatName === 'すべて'
+                ? sortedFoods
+                : sortedFoods.filter(f => (f.category || 'その他') === currentCatName);
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-12 text-gray-400 text-sm">「${currentCatName}」の食材はまだありません</div>`;
+                return;
+            }
+
+            grid.innerHTML = '';
+            filtered.forEach(food => {
+                const qty = selectedFoodMap.get(food.id) || 0;
+                const isSelected = qty > 0;
+                const catName = food.category || 'その他';
+
+                const card = document.createElement('div');
+                card.className = `food-card relative bg-white rounded-2xl p-3 border-2 cursor-pointer flex flex-col justify-between min-h-[104px] ${
+                    isSelected ? 'selected border-emerald-500' : 'border-transparent shadow-xs'
+                }`;
+                card.onclick = () => incrementFood(food.id);
+
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-1">
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-md badge-${catName}">${catName}</span>
+                        ${isSelected ? `
+                            <div class="flex items-center gap-1 bg-emerald-600 text-white rounded-full px-1.5 py-0.5 shadow-sm" onclick="event.stopPropagation()">
+                                <button onclick="decrementFood(${food.id}, event)" class="w-5 h-5 flex items-center justify-center rounded-full hover:bg-emerald-700 font-black text-sm leading-none">−</button>
+                                <span class="text-xs font-extrabold min-w-[14px] text-center">${qty}</span>
+                                <button onclick="incrementFood(${food.id})" class="w-5 h-5 flex items-center justify-center rounded-full hover:bg-emerald-700 font-black text-sm leading-none">＋</button>
+                            </div>
+                        ` : `
+                            <span class="w-6 h-6 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center text-sm font-bold">＋</span>
+                        `}
+                    </div>
+                    <div class="mt-2">
+                        <div class="font-bold text-sm text-gray-800 leading-snug line-clamp-2">${escapeHTML(food.name)}</div>
+                        <div class="text-xs font-extrabold text-emerald-700 mt-1">${food.calorie} <span class="font-normal text-gray-500">kcal</span></div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // ボトムトレー＆ドロワーのUI更新
+        function updateTrayUI() {
+            let totalCal = 0;
+            let totalItems = 0;
+            const container = document.getElementById('selectedTagsContainer');
+            container.innerHTML = '';
+
+            if (selectedFoodMap.size === 0) {
+                container.innerHTML = `<div class="text-center py-6 text-xs text-gray-400">上の食材カードをタップして追加してください</div>`;
+                document.getElementById('clearAllBtn').classList.add('hidden');
+                if (isDrawerOpen) toggleDrawer(false);
+            } else {
+                document.getElementById('clearAllBtn').classList.remove('hidden');
+                selectedFoodMap.forEach((qty, id) => {
+                    const food = foods.find(f => f.id === id);
+                    if (!food) return;
+                    const itemCal = food.calorie * qty;
+                    totalCal += itemCal;
+                    totalItems += qty;
+
+                    const row = document.createElement('div');
+                    row.className = 'bg-white rounded-xl p-2.5 border border-gray-200/80 flex items-center justify-between shadow-2xs';
+                    row.innerHTML = `
+                        <div class="min-w-0 pr-2">
+                            <div class="font-bold text-sm text-gray-800 truncate">${escapeHTML(food.name)}</div>
+                            <div class="text-xs text-emerald-700 font-bold">${itemCal} kcal <span class="text-gray-400 font-normal">(${food.calorie}kcal × ${qty})</span></div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button onclick="decrementFood(${food.id})" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 active:scale-90 text-gray-700 font-black flex items-center justify-center">−</button>
+                            <span class="font-extrabold text-sm w-5 text-center">${qty}</span>
+                            <button onclick="incrementFood(${food.id})" class="w-8 h-8 rounded-full bg-emerald-100 hover:bg-emerald-200 active:scale-90 text-emerald-800 font-black flex items-center justify-center">＋</button>
+                        </div>
+                    `;
+                    container.appendChild(row);
+                });
+            }
+
+            document.getElementById('selectedTotal').textContent = totalCal;
+            document.getElementById('selectedCountBadge').textContent = `${totalItems}品`;
+        }
+
+        // ボトムドロワー開閉切り替え
+        function toggleDrawer(forceState = null) {
+            if (selectedFoodMap.size === 0 && forceState !== false) {
+                showToast('まずは食材をタップして選んでください');
+                return;
+            }
+            isDrawerOpen = forceState !== null ? forceState : !isDrawerOpen;
+            
+            const body = document.getElementById('drawerBody');
+            const backdrop = document.getElementById('drawerBackdrop');
+            const chevron = document.getElementById('drawerChevron');
+
+            if (isDrawerOpen) {
+                body.classList.remove('hidden');
+                backdrop.classList.remove('opacity-0', 'pointer-events-none');
+                chevron.classList.add('rotate-180');
+            } else {
+                body.classList.add('hidden');
+                backdrop.classList.add('opacity-0', 'pointer-events-none');
+                chevron.classList.remove('rotate-180');
+            }
+        }
+
+        // カテゴリラジオボタン生成（登録・編集モーダル用）
+        function renderCategoryRadios() {
+            const addContainer = document.getElementById('addCategoryRadios');
+            const editContainer = document.getElementById('editCategoryRadios');
+            addContainer.innerHTML = '';
+            editContainer.innerHTML = '';
+
+            FOOD_CATEGORIES_ONLY.forEach((cat, idx) => {
+                addContainer.innerHTML += `
+                    <label class="flex items-center justify-center gap-1 bg-gray-50 border border-gray-200 py-2 px-1.5 rounded-xl text-xs font-bold cursor-pointer has-[:checked]:bg-emerald-50 has-[:checked]:border-emerald-500 has-[:checked]:text-emerald-800 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-emerald-500">
+                        <input type="radio" name="foodCategory" value="${cat}" ${idx === 0 ? 'checked' : ''} class="sr-only">
+                        <span>${cat}</span>
+                    </label>
+                `;
+                editContainer.innerHTML += `
+                    <label class="flex items-center justify-center gap-1 bg-gray-50 border border-gray-200 py-2 px-1.5 rounded-xl text-xs font-bold cursor-pointer has-[:checked]:bg-emerald-50 has-[:checked]:border-emerald-500 has-[:checked]:text-emerald-800 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-emerald-500">
+                        <input type="radio" name="editFoodCategory" value="${cat}" class="sr-only">
+                        <span>${cat}</span>
+                    </label>
+                `;
+            });
+        }
+
+        // 管理リスト更新
+        function updateLists() {
+            renderFoodGrid();
+            updateTrayUI();
+
+            const deleteContainer = document.getElementById('deleteList');
+            if (foods.length === 0) {
+                deleteContainer.innerHTML = '<p class="text-gray-400 text-xs text-center py-4">食材が登録されていません</p>';
+                return;
+            }
+
+            let sortedFoods = [...foods].sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+            deleteContainer.innerHTML = '';
+            sortedFoods.forEach(f => {
+                const catName = f.category || 'その他';
+                const div = document.createElement('div');
+                div.className = 'flex items-center justify-between bg-white p-2 rounded-lg border border-gray-100 text-xs';
+                div.innerHTML = `
+                    <div class="min-w-0 pr-2">
+                        <div class="font-bold text-gray-800 truncate">${escapeHTML(f.name)}</div>
+                        <div class="text-gray-500 mt-0.5"><span class="px-1.5 py-0.5 rounded badge-${catName} text-[10px] font-bold mr-1">${catName}</span>${f.calorie} kcal</div>
+                    </div>
+                    <div class="flex gap-1.5 shrink-0">
+                        <button onclick="openEditFoodModal(${f.id})" class="px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-600 font-bold">編集</button>
+                        <button onclick="confirmDeleteFoodMaster(${f.id}, '${f.name.replace(/'/g, "\\'")}')" class="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 font-bold">削除</button>
+                    </div>
+                `;
+                deleteContainer.appendChild(div);
+            });
+        }
+
+        // 料理保存モーダルを開く
+        function openSaveModal() {
+            if (selectedFoodMap.size === 0) {
+                showToast('食材を1つ以上タップして選んでください');
+                return;
+            }
+            toggleDrawer(false);
+
             let total = 0;
+            const previewList = document.getElementById('modalPreviewList');
+            previewList.innerHTML = '';
+
             selectedFoodMap.forEach((qty, id) => {
                 const food = foods.find(f => f.id === id);
-                if (food) total += food.calorie * qty;
+                if (food) {
+                    const sub = food.calorie * qty;
+                    total += sub;
+                    previewList.innerHTML += `<div class="flex justify-between"><span>${escapeHTML(food.name)} × ${qty}</span><span class="font-bold">${sub} kcal</span></div>`;
+                }
             });
 
             document.getElementById('modalTotalCal').textContent = total;
-            document.getElementById('modalMealName').value = '';
-            document.getElementById('saveModal').classList.add('active');
+            const mealNameInput = document.getElementById('modalMealName');
+            mealNameInput.value = '';
+            const modal = document.getElementById('saveModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
             
-            setTimeout(() => {
-                document.getElementById('modalMealName').focus();
-            }, 50);
+            // モーダル表示直後にただちに入力欄へカーソル（フォーカス）を合わせる
+            mealNameInput.focus();
+            requestAnimationFrame(() => mealNameInput.focus());
         }
 
-        // モーダルを閉じる
         function closeSaveModal() {
-            document.getElementById('saveModal').classList.remove('active');
+            const modal = document.getElementById('saveModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
         }
 
-        // 食材編集モーダルを開く
-        function openEditFoodModal(id) {
-            const food = foods.find(f => f.id === id);
-            if (!food) return;
-
-            document.getElementById('editFoodId').value = food.id;
-            document.getElementById('editFoodName').value = food.name;
-            document.getElementById('editFoodCalorie').value = food.calorie;
-            
-            const radios = document.querySelectorAll('input[name="editFoodCategory"]');
-            radios.forEach(r => {
-                if (r.value === (food.category || 'その他')) {
-                    r.checked = true;
-                }
-            });
-
-            document.getElementById('editFoodModal').classList.add('active');
-        }
-
-        // 食材編集モーダルを閉じる
-        function closeEditFoodModal() {
-            document.getElementById('editFoodModal').classList.remove('active');
-        }
-
-        // 食材マスタの更新
-        function updateFoodMaster() {
-            const id = parseInt(document.getElementById('editFoodId').value);
-            const nameInput = document.getElementById('editFoodName');
-            const calorieInput = document.getElementById('editFoodCalorie');
-            const categoryRadio = document.querySelector('input[name="editFoodCategory"]:checked');
-
-            const name = nameInput.value.trim();
-            const calorie = parseFloat(calorieInput.value);
-            const category = categoryRadio ? categoryRadio.value : 'その他';
-
-            if (!name || isNaN(calorie) || calorie < 0) {
-                showToast('正しい食材名とカロリーを入力してください。');
-                return;
-            }
-
-            const index = foods.findIndex(f => f.id === id);
-            if (index !== -1) {
-                foods[index] = { id, name, calorie, category };
-                saveAndRefresh();
-                closeEditFoodModal();
-                showToast('食材情報を更新しました！');
-            }
-        }
-
-        // IndexedDBへ料理名と選択された食材・個数・合計カロリーを保存
+        // IndexedDBへ料理を保存
         function saveMealToIDB() {
             const mealNameInput = document.getElementById('modalMealName');
             const mealName = mealNameInput.value.trim();
 
             if (!mealName) {
-                showToast('料理名を入力してください。');
+                showToast('料理名を入力してください');
                 mealNameInput.focus();
                 return;
             }
@@ -819,162 +860,183 @@
                 name: mealName,
                 foods: selectedFoods,
                 totalCalorie: totalCalorie,
-                createdAt: new Date().toLocaleString()
+                createdAt: new Date().toLocaleString('ja-JP')
             };
 
-            if (!db) {
-                showToast('データベースが初期化されていません。');
-                return;
-            }
+            if (!db) return;
 
-            const transaction = db.transaction(['meals'], 'readwrite');
-            const store = transaction.objectStore('meals');
-            const request = store.add(mealData);
+            const tx = db.transaction(['meals'], 'readwrite');
+            const req = tx.objectStore('meals').add(mealData);
 
-            request.onsuccess = () => {
-                showToast('料理を保存しました！「料理一覧」タブに移動します');
+            req.onsuccess = () => {
+                showToast('🎉 料理が完成しました！');
                 closeSaveModal();
                 selectedFoodMap.clear();
+                // 料理完成時にカテゴリの一番左（「野菜」）へ戻す
+                selectCategory(0);
                 updateLists();
                 loadSavedMeals();
                 switchTab('meals');
             };
-
-            request.onerror = (event) => {
-                console.error("Save error:", event.target.error);
-                showToast('保存に失敗しました。');
-            };
         }
 
-        // IndexedDBから保存された食事履歴を読み込む
+        // 保存された料理一覧の読み込み
         function loadSavedMeals() {
             if (!db) return;
+            const tx = db.transaction(['meals'], 'readonly');
+            const req = tx.objectStore('meals').getAll();
 
-            const transaction = db.transaction(['meals'], 'readonly');
-            const store = transaction.objectStore('meals');
-            const request = store.getAll();
-
-            request.onsuccess = (event) => {
-                let meals = event.target.result;
+            req.onsuccess = (e) => {
+                let meals = e.target.result || [];
                 const container = document.getElementById('savedMealsList');
 
-                if (!meals || meals.length === 0) {
-                    container.innerHTML = '<p style="color: #888; font-size: 0.9rem;">保存された記録はありません</p>';
+                if (meals.length === 0) {
+                    container.innerHTML = '<div class="text-center py-12 text-gray-400 text-sm">まだ保存された料理はありません</div>';
                     return;
                 }
 
-                // カロリーの低い順にソート (昇順)
                 meals.sort((a, b) => a.totalCalorie - b.totalCalorie);
-
                 container.innerHTML = '';
+
                 meals.forEach(meal => {
-                    const foodDetails = meal.foods.map(f => `${f.name}×${f.quantity || 1}`).join(', ');
-                    const div = document.createElement('div');
-                    div.className = 'list-item saved-meal-item';
-                    div.onclick = () => openDetailModal(meal);
-                    div.innerHTML = `
-                        <div style="width: 100%;">
-                            <strong>${escapeHTML(meal.name)}</strong> (${meal.totalCalorie} kcal)<br>
-                            <small style="color:#666;">食材: ${escapeHTML(foodDetails)}</small><br>
-                            <small style="color:#999; font-size: 0.75rem;">${meal.createdAt}</small>
+                    const foodDetails = meal.foods.map(f => `${f.name}×${f.quantity || 1}`).join('、');
+                    const card = document.createElement('div');
+                    card.className = 'bg-white rounded-2xl p-4 shadow-2xs border border-gray-200/70 active:scale-99 transition cursor-pointer';
+                    card.onclick = () => openDetailModal(meal);
+                    card.innerHTML = `
+                        <div class="flex items-start justify-between gap-2 mb-1">
+                            <h3 class="font-extrabold text-base text-gray-800">${escapeHTML(meal.name)}</h3>
+                            <span class="shrink-0 bg-emerald-50 text-emerald-700 font-black text-sm px-2.5 py-0.5 rounded-lg border border-emerald-200">${meal.totalCalorie} kcal</span>
                         </div>
+                        <p class="text-xs text-gray-500 line-clamp-2 mb-1.5">${escapeHTML(foodDetails)}</p>
+                        <div class="text-[10px] text-gray-400">${meal.createdAt}</div>
                     `;
-                    container.appendChild(div);
+                    container.appendChild(card);
                 });
             };
         }
 
-        // 料理詳細モーダルを開く
+        // 詳細モーダル
         function openDetailModal(meal) {
             document.getElementById('detailMealTitle').textContent = meal.name;
             document.getElementById('detailTotalCal').textContent = meal.totalCalorie;
             document.getElementById('detailDate').textContent = `登録日時: ${meal.createdAt}`;
-            
-            const foodsContainer = document.getElementById('detailFoodsList');
-            foodsContainer.innerHTML = '';
+
+            const list = document.getElementById('detailFoodsList');
+            list.innerHTML = '';
             meal.foods.forEach(f => {
                 const qty = f.quantity || 1;
-                const item = document.createElement('div');
-                item.style.padding = '4px 0';
-                item.style.borderBottom = '1px solid #eee';
-                item.innerHTML = `<strong>${escapeHTML(f.name)}</strong> × ${qty} (${f.category || 'その他'}): ${f.calorie * qty} kcal`;
-                foodsContainer.appendChild(item);
+                list.innerHTML += `
+                    <div class="flex justify-between items-center py-1 border-b border-gray-200/60 last:border-none">
+                        <span><strong>${escapeHTML(f.name)}</strong> × ${qty}</span>
+                        <span class="font-bold text-emerald-700">${f.calorie * qty} kcal</span>
+                    </div>
+                `;
             });
 
-            const deleteBtn = document.getElementById('detailDeleteBtn');
-            deleteBtn.onclick = () => {
-                showConfirmDialog(`「${meal.name}」の記録を削除してもよろしいですか？`, () => {
-                    deleteMealFromIDB(meal.id);
-                    closeDetailModal();
+            document.getElementById('detailDeleteBtn').onclick = () => {
+                showConfirmDialog(`「${meal.name}」を削除しますか？`, () => {
+                    const tx = db.transaction(['meals'], 'readwrite');
+                    tx.objectStore('meals').delete(meal.id).onsuccess = () => {
+                        showToast('料理を削除しました');
+                        closeDetailModal();
+                        loadSavedMeals();
+                    };
                 });
             };
 
-            document.getElementById('detailModal').classList.add('active');
+            const modal = document.getElementById('detailModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
         }
 
-        // 料理詳細モーダルを閉じる
         function closeDetailModal() {
-            document.getElementById('detailModal').classList.remove('active');
+            const modal = document.getElementById('detailModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
         }
 
-        // IndexedDBから食事履歴を削除
-        function deleteMealFromIDB(id) {
-            if (!db) return;
-
-            const transaction = db.transaction(['meals'], 'readwrite');
-            const store = transaction.objectStore('meals');
-            const request = store.delete(id);
-
-            request.onsuccess = () => {
-                showToast('履歴を削除しました');
-                loadSavedMeals();
-            };
-
-            request.onerror = () => {
-                showToast('削除に失敗しました');
-            };
+        // 食材登録・編集・削除系モーダル
+        function openFoodManageModal() {
+            const modal = document.getElementById('foodManageModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            const foodNameInput = document.getElementById('foodName');
+            foodNameInput.focus();
+            requestAnimationFrame(() => foodNameInput.focus());
+        }
+        function closeFoodManageModal() {
+            const modal = document.getElementById('foodManageModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
         }
 
-        // HTMLエスケープヘルパー
-        function escapeHTML(str) {
-            return str.replace(/[&<>'"\n]/g, function(match) {
-                return {
-                    '&': '&amp;',
-                    '<': '&lt;',
-                    '>': '&gt;',
-                    '"': '&quot;',
-                    "'": '&#39;',
-                    '\n': '<br>'
-                }[match];
-            });
-        }
-
-        // 食材マスタの追加
         function addFoodMaster() {
             const nameInput = document.getElementById('foodName');
-            const calorieInput = document.getElementById('foodCalorie');
-            const categoryRadio = document.querySelector('input[name="foodCategory"]:checked');
-            
+            const calInput = document.getElementById('foodCalorie');
+            const catRadio = document.querySelector('input[name="foodCategory"]:checked');
+
             const name = nameInput.value.trim();
-            const calorie = parseFloat(calorieInput.value);
-            const category = categoryRadio ? categoryRadio.value : 'その他';
+            const calorie = parseFloat(calInput.value);
+            const category = catRadio ? catRadio.value : 'その他';
 
             if (!name || isNaN(calorie) || calorie < 0) {
-                showToast('正しい食材名とカロリーを入力してください。');
+                showToast('正しい食材名とカロリーを入力してください');
                 return;
             }
 
             foods.push({ id: Date.now(), name, calorie, category });
             saveAndRefresh();
-
             nameInput.value = '';
-            calorieInput.value = '';
+            calInput.value = '';
             showToast('食材を登録しました！');
         }
 
-        // 食材マスタの削除（確認メッセージ付き）
-        function confirmDeleteFoodMaster(id, foodName) {
-            showConfirmDialog(`食材「${foodName}」を削除しますか？`, () => {
+        function openEditFoodModal(id) {
+            const food = foods.find(f => f.id === id);
+            if (!food) return;
+
+            document.getElementById('editFoodId').value = food.id;
+            document.getElementById('editFoodName').value = food.name;
+            document.getElementById('editFoodCalorie').value = food.calorie;
+            document.querySelectorAll('input[name="editFoodCategory"]').forEach(r => {
+                r.checked = (r.value === (food.category || 'その他'));
+            });
+
+            const modal = document.getElementById('editFoodModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEditFoodModal() {
+            const modal = document.getElementById('editFoodModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function updateFoodMaster() {
+            const id = parseInt(document.getElementById('editFoodId').value);
+            const name = document.getElementById('editFoodName').value.trim();
+            const calorie = parseFloat(document.getElementById('editFoodCalorie').value);
+            const catRadio = document.querySelector('input[name="editFoodCategory"]:checked');
+            const category = catRadio ? catRadio.value : 'その他';
+
+            if (!name || isNaN(calorie) || calorie < 0) {
+                showToast('正しい食材名とカロリーを入力してください');
+                return;
+            }
+
+            const idx = foods.findIndex(f => f.id === id);
+            if (idx !== -1) {
+                foods[idx] = { id, name, calorie, category };
+                saveAndRefresh();
+                closeEditFoodModal();
+                showToast('食材を更新しました！');
+            }
+        }
+
+        function confirmDeleteFoodMaster(id, name) {
+            showConfirmDialog(`食材「${name}」を削除しますか？`, () => {
                 foods = foods.filter(f => f.id !== id);
                 selectedFoodMap.delete(id);
                 saveAndRefresh();
@@ -982,126 +1044,44 @@
             });
         }
 
-        // 保存と画面更新
         function saveAndRefresh() {
             localStorage.setItem('simple_tab_calorie_foods', JSON.stringify(foods));
             updateLists();
         }
 
-        // チェックボックス変更時のハンドラ
-        function handleCheckboxChange(id, checkbox) {
-            const numericId = parseInt(id);
-            if (checkbox.checked) {
-                selectedFoodMap.set(numericId, 1);
-            } else {
-                selectedFoodMap.delete(numericId);
-            }
-            updateLists();
+        // カスタム確認モーダル
+        function showConfirmDialog(message, onConfirm) {
+            document.getElementById('confirmMessage').textContent = message;
+            pendingDeleteAction = onConfirm;
+            const modal = document.getElementById('confirmModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirmModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingDeleteAction = null;
+        }
+        document.getElementById('confirmSubmitBtn').onclick = () => {
+            if (pendingDeleteAction) pendingDeleteAction();
+            closeConfirmModal();
+        };
+
+        // トースト表示
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.add('opacity-0'), 2000);
         }
 
-        // 個数変更時のハンドラ
-        function changeQuantity(id, qty) {
-            const numericId = parseInt(id);
-            if (selectedFoodMap.has(numericId)) {
-                selectedFoodMap.set(numericId, qty);
-                updateTotalAndTags();
-            }
-        }
-
-        // リストの更新
-        function updateLists() {
-            const calcContainer = document.getElementById('masterList');
-            const deleteContainer = document.getElementById('deleteList');
-
-            if (foods.length === 0) {
-                calcContainer.innerHTML = '<p style="color: #888; font-size: 0.9rem;">食材が登録されていません</p>';
-                deleteContainer.innerHTML = '<p style="color: #888; font-size: 0.9rem;">食材が登録されていません</p>';
-                updateTotalAndTags();
-                return;
-            }
-
-            let sortedFoods = [...foods].sort((a, b) => a.name.localeCompare(b.name, 'ja'));
-
-            calcContainer.innerHTML = '';
-            const filteredFoods = currentFilter === 'すべて' 
-                ? sortedFoods 
-                : sortedFoods.filter(f => f.category === currentFilter);
-
-            if (filteredFoods.length === 0) {
-                calcContainer.innerHTML = `<p style="color: #888; font-size: 0.9rem;">「${currentFilter}」カテゴリの食材はありません</p>`;
-            } else {
-                filteredFoods.forEach(f => {
-                    const isChecked = selectedFoodMap.has(f.id) ? 'checked' : '';
-                    const categoryName = f.category || 'その他';
-                    const div = document.createElement('div');
-                    div.className = 'list-item';
-                    div.innerHTML = `
-                        <div class="list-left">
-                            <input type="checkbox" class="food-checkbox" value="${f.id}" ${isChecked} onchange="handleCheckboxChange(${f.id}, this)">
-                            <span><strong>${escapeHTML(f.name)}</strong> <span class="badge badge-${categoryName}">${categoryName}</span><br><small style="color:#666;">${f.calorie} kcal</small></span>
-                        </div>
-                    `;
-                    calcContainer.appendChild(div);
-                });
-            }
-
-            deleteContainer.innerHTML = '';
-            sortedFoods.forEach(f => {
-                const categoryName = f.category || 'その他';
-                const div = document.createElement('div');
-                div.className = 'list-item';
-                div.innerHTML = `
-                    <span><strong>${escapeHTML(f.name)}</strong> <span class="badge badge-${categoryName}">${categoryName}</span><br><small style="color:#666;">${f.calorie} kcal</small></span>
-                    <div style="display: flex; gap: 6px;">
-                        <button class="sub-action-btn" style="background: #1976d2; padding: 4px 8px; font-size: 0.75rem;" onclick="openEditFoodModal(${f.id})">編集</button>
-                        <button class="delete-btn" style="padding: 4px 8px; font-size: 0.75rem;" onclick="confirmDeleteFoodMaster(${f.id}, '${f.name.replace(/'/g, "\\'")}')">削除</button>
-                    </div>
-                `;
-                deleteContainer.appendChild(div);
-            });
-
-            updateTotalAndTags();
-        }
-
-        // 合計カロリーの計算と選択された食材ラベルの描画（1〜10個まで選択可能）
-        function updateTotalAndTags() {
-            let total = 0;
-            const tagsContainer = document.getElementById('selectedTagsContainer');
-            tagsContainer.innerHTML = '';
-
-            if (selectedFoodMap.size === 0) {
-                tagsContainer.innerHTML = '<span style="font-size: 0.8rem; color: #777; text-align: center; display: block;">食材が選択されていません</span>';
-            } else {
-                selectedFoodMap.forEach((qty, id) => {
-                    const food = foods.find(f => f.id === id);
-                    if (food) {
-                        const itemTotal = food.calorie * qty;
-                        total += itemTotal;
-
-                        // 1から10までのボタンを生成（数字のみ）
-                        let qtyButtonsHtml = '';
-                        for (let i = 1; i <= 10; i++) {
-                            qtyButtonsHtml += `<button class="qty-btn ${qty === i ? 'active' : ''}" data-qty="${i}" onclick="changeQuantity(${food.id}, ${i})">${i}</button>`;
-                        }
-
-                        const tagItem = document.createElement('div');
-                        tagItem.className = 'selected-tag-item';
-                        tagItem.innerHTML = `
-                            <div class="selected-tag-header">
-                                <div class="selected-tag-info">
-                                    ${escapeHTML(food.name)} <span>(${itemTotal}kcal)</span>
-                                </div>
-                            </div>
-                            <div class="qty-picker" id="qty-picker-${food.id}">
-                                ${qtyButtonsHtml}
-                            </div>
-                        `;
-                        tagsContainer.appendChild(tagItem);
-                    }
-                });
-            }
-
-            document.getElementById('selectedTotal').textContent = total;
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"\n]/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '\n': '<br>'
+            }[m]));
         }
 
         init();
