@@ -35,15 +35,15 @@
 
         /* カテゴリのバッジ・カラー定義 */
         .badge-野菜 { background: #e8f5e9; color: #2e7d32; }
-        .badge-キノコ { background: #efebe9; color: #5d4037; }
-        .badge-果物 { background: #fff3e0; color: #ef6c00; }
         .badge-肉 { background: #ffebee; color: #c62828; }
         .badge-魚 { background: #e3f2fd; color: #1565c0; }
         .badge-穀物 { background: #fff8e1; color: #f57f17; }
+        .badge-きのこ, .badge-キノコ { background: #efebe9; color: #5d4037; }
         .badge-海藻 { background: #e0f2f1; color: #00695c; }
-        .badge-飲み物 { background: #e1f5fe; color: #0277bd; }
         .badge-タレ系 { background: #fbe9e7; color: #d84315; }
         .badge-その他 { background: #f3e5f5; color: #6a1b9a; }
+        .badge-果物 { background: #fff3e0; color: #ef6c00; }
+        .badge-飲み物 { background: #e1f5fe; color: #0277bd; }
 
         /* 食材カードアニメーション */
         .food-card {
@@ -166,7 +166,6 @@
                 <div class="flex items-center justify-between">
                     <div>
                         <div class="flex items-center gap-2">
-                            <span class="text-xs font-bold text-gray-500">合計カロリー</span>
                             <span id="selectedCountBadge" class="bg-emerald-100 text-emerald-800 text-xs font-extrabold px-2 py-0.5 rounded-full">0品</span>
                             <svg id="drawerChevron" class="w-4 h-4 text-gray-400 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7"></path></svg>
                         </div>
@@ -230,6 +229,22 @@
                     <div id="deleteList" class="space-y-1.5 max-h-48 overflow-y-auto bg-gray-50 p-2 rounded-xl border border-gray-200">
                         <!-- JSで生成 -->
                     </div>
+                </div>
+
+                <!-- データの保存・復元セクション -->
+                <div class="pt-3 border-t border-gray-200">
+                    <label class="block text-xs font-bold text-emerald-800 mb-2">データのバックアップ・復元</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="exportBackupData()" class="py-2.5 px-3 bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-700 font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            データを保存
+                        </button>
+                        <button onclick="triggerRestoreData()" class="py-2.5 px-3 bg-blue-50 hover:bg-blue-100 active:scale-95 text-blue-700 font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 border border-blue-200 transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                            データを復元
+                        </button>
+                    </div>
+                    <input type="file" id="restoreFileInput" accept=".json,application/json" class="hidden" onchange="importBackupData(event)">
                 </div>
             </div>
         </div>
@@ -335,13 +350,11 @@
         // カテゴリ定義（フリック切り替え順：「すべて」を一番右に配置）
         const CATEGORIES = [
             { name: '野菜', icon: '🥬' },
-            { name: 'キノコ', icon: '🍄' },
-            { name: '果物', icon: '🍎' },
             { name: '肉', icon: '🥩' },
             { name: '魚', icon: '🐟' },
             { name: '穀物', icon: '🌾' },
+            { name: 'きのこ', icon: '🍄' },
             { name: '海藻', icon: '🌿' },
-            { name: '飲み物', icon: '🥛' },
             { name: 'タレ系', icon: '🧂' },
             { name: 'その他', icon: '🥚' },
             { name: 'すべて', icon: '✨' }
@@ -350,23 +363,30 @@
         const FOOD_CATEGORIES_ONLY = CATEGORIES.filter(c => c.name !== 'すべて').map(c => c.name);
 
         let db = null;
-        let currentCategoryIndex = 0; // 初期状態は一番左（「野菜」）に設定
-        let selectedFoodMap = new Map(); // id -> quantity
+        let currentCategoryIndex = 0;
+        let selectedFoodMap = new Map();
         let isDrawerOpen = false;
         let pendingDeleteAction = null;
 
         let foods = JSON.parse(localStorage.getItem('simple_tab_calorie_foods')) || [
-            { id: 1, name: 'バナナ (1本)', calorie: 86, category: '果物' },
+            { id: 1, name: 'バナナ (1本)', calorie: 86, category: 'その他' },
             { id: 2, name: 'ゆで卵 (1個)', calorie: 76, category: 'その他' },
             { id: 3, name: '鶏むね肉 (100g)', calorie: 145, category: '肉' },
             { id: 4, name: 'トマト (1個)', calorie: 30, category: '野菜' },
             { id: 5, name: 'わかめ (10g)', calorie: 16, category: '海藻' },
             { id: 6, name: 'ポン酢 (大さじ1)', calorie: 13, category: 'タレ系' },
-            { id: 7, name: 'しめじ (100g)', calorie: 18, category: 'キノコ' },
-            { id: 8, name: '牛乳 (200ml)', calorie: 134, category: '飲み物' },
+            { id: 7, name: 'しめじ (100g)', calorie: 18, category: 'きのこ' },
+            { id: 8, name: '牛乳 (200ml)', calorie: 134, category: 'その他' },
             { id: 9, name: '白米 (150g)', calorie: 234, category: '穀物' },
             { id: 10, name: '鮭の切り身 (1切れ)', calorie: 138, category: '魚' }
         ];
+
+        // 既存データの「キノコ」表記を「きのこ」に統一し、廃止カテゴリを「その他」に丸める
+        foods = foods.map(f => {
+            if (f.category === 'キノコ') return { ...f, category: 'きのこ' };
+            if (!FOOD_CATEGORIES_ONLY.includes(f.category)) return { ...f, category: 'その他' };
+            return f;
+        });
 
         // 初期化
         function init() {
@@ -1047,6 +1067,98 @@
         function saveAndRefresh() {
             localStorage.setItem('simple_tab_calorie_foods', JSON.stringify(foods));
             updateLists();
+        }
+
+        // データのバックアップ保存（食材マスタ＋保存済み料理をJSON出力）
+        function exportBackupData() {
+            if (!db) {
+                showToast('データベース準備中です');
+                return;
+            }
+            const tx = db.transaction(['meals'], 'readonly');
+            const req = tx.objectStore('meals').getAll();
+
+            req.onsuccess = (e) => {
+                const meals = e.target.result || [];
+                const backupPayload = {
+                    version: 1,
+                    exportedAt: new Date().toISOString(),
+                    foods: foods,
+                    meals: meals
+                };
+
+                const jsonStr = JSON.stringify(backupPayload, null, 2);
+                const blob = new Blob([jsonStr], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                
+                const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `cook_stats_backup_${dateStr}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+
+                showToast('💾 バックアップファイルを保存しました');
+            };
+
+            req.onerror = () => {
+                showToast('データの保存に失敗しました');
+            };
+        }
+
+        // 復元用ファイル選択ダイアログを開く
+        function triggerRestoreData() {
+            const input = document.getElementById('restoreFileInput');
+            input.value = '';
+            input.click();
+        }
+
+        // バックアップJSONからデータを復元
+        function importBackupData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (!data || !Array.isArray(data.foods) || !Array.isArray(data.meals)) {
+                        showToast('無効なバックアップファイルです');
+                        return;
+                    }
+
+                    // 1. 食材マスタの復元
+                    foods = data.foods;
+                    selectedFoodMap.clear();
+                    saveAndRefresh();
+
+                    // 2. IndexedDBの料理一覧を復元
+                    if (db) {
+                        const tx = db.transaction(['meals'], 'readwrite');
+                        const store = tx.objectStore('meals');
+                        store.clear().onsuccess = () => {
+                            data.meals.forEach(meal => {
+                                const mealCopy = { ...meal };
+                                delete mealCopy.id; // autoIncrementで再採番
+                                store.add(mealCopy);
+                            });
+                        };
+                        tx.oncomplete = () => {
+                            loadSavedMeals();
+                            showToast('✅ データを復元しました！');
+                        };
+                        tx.onerror = () => {
+                            showToast('料理データの復元に失敗しました');
+                        };
+                    }
+                } catch (err) {
+                    console.error('Restore parse error:', err);
+                    showToast('ファイルの読み込みに失敗しました');
+                }
+            };
+            reader.readAsText(file);
         }
 
         // カスタム確認モーダル
