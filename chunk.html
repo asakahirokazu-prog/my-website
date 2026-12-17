@@ -162,15 +162,33 @@
 
     <!-- ==================== 2. 勉強画面 ==================== -->
     <section id="view-study" class="hidden animate-fade-in h-full flex flex-col">
-      <!-- コントロールバー（進捗 & 順番切替） -->
-      <div class="flex items-center justify-between mb-2 px-1 shrink-0">
-        <div class="text-xs font-bold text-slate-500 bg-white px-3 py-1 rounded-full border border-slate-200 shadow-sm">
-          問題 <span id="study-progress" class="text-indigo-600 text-sm">1 / 100</span>
-        </div>
-        <button type="button" id="btn-toggle-order" class="text-xs font-semibold text-slate-600 bg-white hover:bg-slate-50 active:scale-95 px-3 py-1 rounded-full border border-slate-200 shadow-sm flex items-center gap-1.5 transition-all">
-          <i id="order-icon" class="fa-solid fa-shuffle text-indigo-600"></i>
-          <span id="order-label">ランダム順</span>
+      <!-- モード切替バー（全体モード / 10単語集中リピート） -->
+      <div class="flex items-center gap-1.5 mb-2 px-1 shrink-0">
+        <button type="button" id="btn-mode-all"
+          class="flex-1 py-1.5 px-2 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-1 bg-indigo-600 text-white border-indigo-600 shadow-xs">
+          <i class="fa-solid fa-layer-group"></i> 全体モード
         </button>
+        <button type="button" id="btn-mode-ten"
+          class="flex-1 py-1.5 px-2 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-1 bg-white text-slate-600 border-slate-200 hover:bg-slate-50">
+          <i class="fa-solid fa-repeat"></i> 10単語リピート
+        </button>
+      </div>
+
+      <!-- コントロールバー（進捗 & 順番切替 / セット切替） -->
+      <div class="flex items-center justify-between mb-2 px-1 shrink-0 gap-2">
+        <div class="text-xs font-bold text-slate-500 bg-white px-3 py-1 rounded-full border border-slate-200 shadow-sm flex items-center gap-1.5">
+          <span>問題 <span id="study-progress" class="text-indigo-600 text-sm">1 / 100</span></span>
+          <span id="ten-round-badge" class="hidden text-[10px] font-bold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full">1周目</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="btn-next-ten" class="hidden text-xs font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 active:scale-95 px-2.5 py-1 rounded-full border border-amber-200 shadow-sm flex items-center gap-1 transition-all">
+            <i class="fa-solid fa-forward-step"></i> 次の10個
+          </button>
+          <button type="button" id="btn-toggle-order" class="text-xs font-semibold text-slate-600 bg-white hover:bg-slate-50 active:scale-95 px-3 py-1 rounded-full border border-slate-200 shadow-sm flex items-center gap-1.5 transition-all">
+            <i id="order-icon" class="fa-solid fa-shuffle text-indigo-600"></i>
+            <span id="order-label">ランダム順</span>
+          </button>
+        </div>
       </div>
 
       <!-- データが空の場合のメッセージ -->
@@ -234,18 +252,11 @@
 
             <!-- 答え表示時 -->
             <div id="answer-area" class="hidden animate-fade-in bg-indigo-600 text-white rounded-2xl p-3.5 shadow-inner relative">
-              <div class="flex items-start justify-between gap-2">
-                <div class="flex-1">
-                  <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-200 block mb-0.5">English Chunk</span>
-                  <p id="card-chunk" class="text-lg sm:text-xl font-bold leading-snug tracking-tight select-all">
-                    It's a piece of cake.
-                  </p>
-                </div>
-                <!-- 音声読み上げボタン -->
-                <button type="button" id="btn-speak" title="音声を聞く"
-                  class="w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 active:scale-90 flex items-center justify-center text-white shrink-0 transition-all">
-                  <i class="fa-solid fa-volume-high text-sm"></i>
-                </button>
+              <div class="flex-1">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-200 block mb-0.5">English Chunk</span>
+                <p id="card-chunk" class="text-lg sm:text-xl font-bold leading-snug tracking-tight select-all">
+                  It's a piece of cake.
+                </p>
               </div>
             </div>
             <div class="mt-2">
@@ -506,7 +517,10 @@
     let currentTab = 'study';
     
     // 勉強画面用の状態
+    let studyMode = 'all'; // 'all' | 'ten'
     let studyQueue = [];
+    let tenSetIds = []; // 10単語リピートモード用の対象IDリスト
+    let tenSetRound = 1; // 現在の周回数
     let currentStudyIndex = 0;
     let isRandomOrder = true;
     let isAnswerRevealed = false;
@@ -684,7 +698,42 @@
     }
 
     // ==================== 機能2：勉強画面（フラッシュカード） ====================
-    function initStudySession() {
+    function pickNewTenSet(excludeIds = new Set()) {
+      const unmastered = chunks.filter(c => !c.mastered && !excludeIds.has(c.id));
+      let pool = unmastered.length > 0 ? unmastered : chunks.filter(c => !excludeIds.has(c.id));
+      if (pool.length === 0) {
+        pool = [...chunks];
+      }
+
+      const candidates = [...pool];
+      if (isRandomOrder) {
+        shuffleArray(candidates);
+      }
+      tenSetIds = candidates.slice(0, 10).map(c => c.id);
+      tenSetRound = 1;
+    }
+
+    function updateStudyModeUI() {
+      const btnAll = document.getElementById('btn-mode-all');
+      const btnTen = document.getElementById('btn-mode-ten');
+      const btnNextTen = document.getElementById('btn-next-ten');
+      const roundBadge = document.getElementById('ten-round-badge');
+
+      if (studyMode === 'ten') {
+        btnAll.className = 'flex-1 py-1.5 px-2 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-1 bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+        btnTen.className = 'flex-1 py-1.5 px-2 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-1 bg-amber-500 text-white border-amber-500 shadow-xs';
+        btnNextTen.classList.remove('hidden');
+        roundBadge.classList.remove('hidden');
+        roundBadge.textContent = `${tenSetRound}周目`;
+      } else {
+        btnAll.className = 'flex-1 py-1.5 px-2 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-1 bg-indigo-600 text-white border-indigo-600 shadow-xs';
+        btnTen.className = 'flex-1 py-1.5 px-2 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-1 bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+        btnNextTen.classList.add('hidden');
+        roundBadge.classList.add('hidden');
+      }
+    }
+
+    function initStudySession(options = {}) {
       const emptyEl = document.getElementById('study-empty');
       const cardContainer = document.getElementById('study-card-container');
 
@@ -692,18 +741,41 @@
         emptyEl.classList.remove('hidden');
         cardContainer.classList.add('hidden');
         document.getElementById('study-progress').textContent = '0 / 0';
+        updateStudyModeUI();
         return;
       }
 
       emptyEl.classList.add('hidden');
       cardContainer.classList.remove('hidden');
 
-      // 出題リストの作成
-      studyQueue = [...chunks];
-      if (isRandomOrder) {
-        shuffleArray(studyQueue);
+      if (studyMode === 'ten') {
+        // 有効なIDがまだあるかチェック
+        const validSetItems = tenSetIds
+          .map(id => chunks.find(c => c.id === id))
+          .filter(Boolean);
+
+        if (validSetItems.length === 0 || options.pickNewSet) {
+          const prevIds = options.pickNewSet ? new Set(tenSetIds) : new Set();
+          pickNewTenSet(prevIds);
+        }
+
+        studyQueue = tenSetIds
+          .map(id => chunks.find(c => c.id === id))
+          .filter(Boolean);
+
+        if (isRandomOrder) {
+          shuffleArray(studyQueue);
+        }
+      } else {
+        // 全体モード：出題リストの作成
+        studyQueue = [...chunks];
+        if (isRandomOrder) {
+          shuffleArray(studyQueue);
+        }
       }
+
       currentStudyIndex = 0;
+      updateStudyModeUI();
       renderStudyCard();
     }
 
@@ -722,6 +794,9 @@
 
       // 進捗表示
       document.getElementById('study-progress').textContent = `${currentStudyIndex + 1} / ${studyQueue.length}`;
+      if (studyMode === 'ten') {
+        document.getElementById('ten-round-badge').textContent = `${tenSetRound}周目`;
+      }
 
       // 習得済みバッジ
       const badge = document.getElementById('study-mastered-badge');
@@ -876,24 +951,8 @@
       document.getElementById('etymology-panel').classList.toggle('hidden');
     }
 
-    // 音声読み上げ（Web Speech API）
-    function speakChunk() {
-      const currentItem = studyQueue[currentStudyIndex];
-      if (!currentItem) return;
-
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel(); // 再生中の音声をストップ
-        const utterance = new SpeechSynthesisUtterance(currentItem.chunk);
-        utterance.lang = 'en-US';
-        utterance.rate = 0.95; // 少しだけ聞き取りやすい速度
-        window.speechSynthesis.speak(utterance);
-      } else {
-        showToast('お使いのブラウザは音声読み上げに対応していません', 'error');
-      }
-    }
-
     // 次の問題へ進む
-    // action: 'again' (もう一度), 'got-it' (できた), 'skip' (次へ/スキップ)
+    // action: 'again' (もう一度), 'got-it' (できた)
     function handleNextCard(action) {
       if (studyQueue.length === 0) return;
       const currentItem = studyQueue[currentStudyIndex];
@@ -919,21 +978,42 @@
         currentStudyIndex++;
         renderStudyCard();
       } else {
-        // 全問終了時
-        showToast('1周完了しました！最初から復習します');
-        initStudySession();
+        // 1周終了時
+        if (studyMode === 'ten') {
+          tenSetRound++;
+          showToast(`同じ10単語をもう1周！（${tenSetRound}周目）`, 'info');
+          initStudySession({ pickNewSet: false });
+        } else {
+          showToast('1周完了しました！最初から復習します');
+          initStudySession();
+        }
       }
     }
 
     // 勉強画面のイベントリスナー設定
     document.getElementById('btn-reveal').addEventListener('click', revealAnswer);
-    document.getElementById('btn-speak').addEventListener('click', (e) => {
-      e.stopPropagation();
-      speakChunk();
-    });
     document.getElementById('btn-again').addEventListener('click', () => handleNextCard('again'));
     document.getElementById('btn-got-it').addEventListener('click', () => handleNextCard('got-it'));
     document.getElementById('btn-etymology').addEventListener('click', showEtymology);
+
+    document.getElementById('btn-mode-all').addEventListener('click', () => {
+      if (studyMode === 'all') return;
+      studyMode = 'all';
+      initStudySession();
+      showToast('全体モードに切り替えました', 'info');
+    });
+
+    document.getElementById('btn-mode-ten').addEventListener('click', () => {
+      if (studyMode === 'ten') return;
+      studyMode = 'ten';
+      initStudySession({ pickNewSet: true });
+      showToast('10単語リピートモードを開始しました！', 'info');
+    });
+
+    document.getElementById('btn-next-ten').addEventListener('click', () => {
+      initStudySession({ pickNewSet: true });
+      showToast('次の10単語セットに切り替えました', 'info');
+    });
 
     document.getElementById('btn-toggle-order').addEventListener('click', () => {
       isRandomOrder = !isRandomOrder;
@@ -992,10 +1072,6 @@
               <p class="text-base font-bold text-slate-900 leading-snug">${escapeHtml(item.chunk)}</p>
             </div>
             <div class="flex items-center gap-1 shrink-0">
-              <button type="button" onclick="speakSpecificChunk('${escapeHtml(item.chunk).replace(/'/g, "\\'")}')" title="発音を聞く"
-                class="w-8 h-8 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 flex items-center justify-center transition-colors">
-                <i class="fa-solid fa-volume-high text-xs"></i>
-              </button>
               <button type="button" onclick="openEditModal('${item.id}')" title="修正"
                 class="w-8 h-8 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 flex items-center justify-center transition-colors">
                 <i class="fa-solid fa-pen text-xs"></i>
@@ -1012,16 +1088,6 @@
         `;
         listContainer.appendChild(card);
       });
-    }
-
-    function speakSpecificChunk(text) {
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = 'en-US';
-        utterance.rate = 0.95;
-        window.speechSynthesis.speak(utterance);
-      }
     }
 
     // XSS対策用エスケープ
