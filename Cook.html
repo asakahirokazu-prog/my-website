@@ -3,21 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cook Stats</title>
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Cook Stats">
-    <title>Cook Stats</title>
-    <!-- iPhoneホーム画面用アイコン＆ファビコン -->
-    <link id="appleTouchIcon" rel="apple-touch-icon" sizes="180x180" href="">
-    <link id="faviconIcon" rel="icon" type="image/png" href="">
+    <link rel="apple-touch-icon" id="appleTouchIcon" href="">
+    <link rel="icon" id="faviconIcon" href="">
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
     <style>
-        * {
-            box-sizing: border-box;
-            font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
-            -webkit-tap-highlight-color: transparent;
-        }
         body {
             background-color: #f3f6f4;
             color: #1f2937;
@@ -93,43 +86,42 @@
 
     <!-- 固定ヘッダー -->
     <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-gray-200/80 px-4 pt-3 pb-2 shadow-sm">
-        <div class="flex items-center justify-between mb-2.5">
-            <div class="flex items-center gap-2">
-                <span class="text-2xl">🍳</span>
-                <h1 class="text-lg font-extrabold tracking-tight text-emerald-800">Cook Stats</h1>
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-xl shrink-0">🍳</span>
+                <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-emerald-800 whitespace-nowrap truncate">Cook Stats</h1>
             </div>
-            <!-- 食材管理ボタン -->
-            <button onclick="openFoodManageModal()" class="flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-700 font-bold text-xs px-3 py-2 rounded-full border border-emerald-200 transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
-                食材登録・管理
-            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <!-- 登録済み料理呼び出しボタン -->
+                <button onclick="openLoadMealModal()" class="flex items-center gap-1 bg-amber-50 hover:bg-amber-100 active:scale-95 text-amber-800 font-bold text-xs px-2.5 py-2 rounded-full border border-amber-200 whitespace-nowrap shrink-0 transition">
+                    <span>📖</span>
+                    <span>呼出</span>
+                </button>
+                <!-- 食材管理ボタン -->
+                <button onclick="openFoodManageModal()" class="flex items-center gap-1 bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-700 font-bold text-xs px-2.5 py-2 rounded-full border border-emerald-200 whitespace-nowrap shrink-0 transition">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                    <span>食材管理</span>
+                </button>
+            </div>
         </div>
 
-        <!-- メインタブ切り替え -->
-        <div class="grid grid-cols-2 bg-gray-100 p-1 rounded-xl">
-            <button id="tabBtnCalc" onclick="switchTab('calc')" class="py-1.5 text-sm font-bold rounded-lg bg-white text-emerald-700 shadow-sm transition-all">
+        <!-- メインタブ切り替え（食材を選ぶ / 料理一覧） -->
+        <div class="grid grid-cols-2 gap-1.5 bg-gray-100 p-1 rounded-xl">
+            <button id="tabBtnCalc" onclick="switchTab('calc')" class="py-1.5 text-sm font-bold rounded-lg bg-white text-emerald-700 shadow-sm whitespace-nowrap transition-all">
                 食材を選ぶ
             </button>
-            <button id="tabBtnMeals" onclick="switchTab('meals')" class="py-1.5 text-sm font-bold rounded-lg text-gray-500 hover:text-gray-700 transition-all">
-                保存した料理
+            <button id="tabBtnMeals" onclick="switchTab('meals')" class="py-1.5 text-sm font-bold rounded-lg text-gray-500 hover:text-gray-700 whitespace-nowrap transition-all">
+                料理一覧
             </button>
         </div>
     </header>
 
-    <!-- TAB 1: サクサク食材選択画面 -->
-    <main id="tab-calc" class="flex-1 flex flex-col pb-44">
-        
-        <!-- カテゴリバー（横スクロール＆タップ＆フリック連動） -->
-        <div class="sticky top-[98px] z-20 bg-[#f3f6f4]/95 backdrop-blur-sm border-b border-gray-200/60 py-2">
-            <div id="categoryBar" class="flex overflow-x-auto no-scrollbar gap-1.5 px-4 scroll-smooth">
-                <!-- JSで動的生成 -->
-            </div>
-            <div class="flex items-center justify-between px-4 mt-1.5 text-[11px] text-gray-400">
-                <span class="flex items-center gap-1">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
-                    左右フリックでカテゴリ切替
-                </span>
-                <span>タップで追加 / 長押し・バッジで調整</span>
+    <!-- TAB 1: 食材選択・計算画面 -->
+    <main id="tab-calc" class="flex-1 flex flex-col pb-28">
+        <!-- カテゴリバー（横スクロールのみ・縦ブレ防止） -->
+        <div class="sticky top-[108px] z-20 bg-[#f3f6f4]/95 backdrop-blur-sm border-b border-gray-200/60 px-4 py-2">
+            <div id="categoryBar" class="flex items-center gap-1.5 overflow-x-auto overflow-y-hidden touch-pan-x overscroll-x-contain no-scrollbar py-0.5">
+                <!-- JSで生成 -->
             </div>
         </div>
 
@@ -195,6 +187,24 @@
         </div>
     </div>
 
+    <!-- 登録済み料理の呼び出しモーダル -->
+    <div id="loadMealModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-3xl p-5 w-full max-w-md shadow-2xl modal-pop max-h-[85vh] flex flex-col">
+            <div class="flex items-center justify-between mb-3 pb-2 border-b border-gray-100">
+                <div>
+                    <h3 class="text-base font-extrabold text-amber-800">📖 登録済みの料理を呼び出す</h3>
+                    <p class="text-[11px] text-gray-500 mt-0.5">選ぶと食材がセットされます（保存すると別の料理として登録）</p>
+                </div>
+                <button onclick="closeLoadMealModal()" class="p-1.5 rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div id="loadMealList" class="overflow-y-auto space-y-2 flex-1 pr-0.5">
+                <!-- JSで動的生成 -->
+            </div>
+        </div>
+    </div>
+
     <!-- 食材の登録・管理モーダル -->
     <div id="foodManageModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
         <div class="bg-white rounded-3xl p-5 w-full max-w-md shadow-2xl modal-pop max-h-[90vh] flex flex-col">
@@ -254,7 +264,7 @@
     <div id="saveModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
         <div class="bg-white rounded-3xl p-5 w-full max-w-md shadow-2xl modal-pop">
             <h3 class="text-lg font-extrabold text-emerald-800 mb-1">🍽️ 料理を完成させる</h3>
-            <p class="text-xs text-gray-500 mb-4">選んだ食材をまとめて料理として記録します</p>
+            <p class="text-xs text-gray-500 mb-4">選んだ食材をまとめて新しい料理として記録します</p>
             
             <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 mb-4 flex items-center justify-between">
                 <span class="text-xs font-bold text-emerald-800">合計カロリー</span>
@@ -322,9 +332,14 @@
                 <label class="block text-xs font-bold text-gray-600 mb-1.5">含まれる食材</label>
                 <div id="detailFoodsList" class="max-h-44 overflow-y-auto bg-gray-50 p-3 rounded-xl border border-gray-200 space-y-1.5 text-sm"></div>
             </div>
-            <div class="grid grid-cols-2 gap-2.5">
-                <button onclick="closeDetailModal()" class="py-2.5 rounded-xl font-bold text-sm bg-gray-100 text-gray-600">閉じる</button>
-                <button id="detailDeleteBtn" class="py-2.5 rounded-xl font-bold text-sm bg-red-600 text-white">削除する</button>
+            <div class="space-y-2">
+                <button id="detailCallBtn" class="w-full py-2.5 rounded-xl font-bold text-sm bg-amber-100 text-amber-800 border border-amber-200 hover:bg-amber-200 transition">
+                    📖 この料理を食材選択に呼び出す
+                </button>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="closeDetailModal()" class="py-2.5 rounded-xl font-bold text-sm bg-gray-100 text-gray-600">閉じる</button>
+                    <button id="detailDeleteBtn" class="py-2.5 rounded-xl font-bold text-sm bg-red-600 text-white">削除する</button>
+                </div>
             </div>
         </div>
     </div>
@@ -398,7 +413,7 @@
             initIndexedDB();
             updateLists();
 
-            // 初期選択の一番右タブへスクロール位置を合わせる
+            // 初期選択のタブへスクロール位置を合わせる
             setTimeout(() => {
                 const activeTab = document.getElementById(`cat-tab-${currentCategoryIndex}`);
                 if (activeTab) {
@@ -536,10 +551,10 @@
                 const isActive = idx === currentCategoryIndex;
                 const btn = document.createElement('button');
                 btn.id = `cat-tab-${idx}`;
-                btn.className = `shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1 transition-all ${
+                btn.className = `shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold leading-none flex items-center gap-1 transition-colors border ${
                     isActive 
-                    ? 'bg-emerald-600 text-white shadow-sm scale-105' 
-                    : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+                    ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' 
+                    : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
                 }`;
                 btn.innerHTML = `<span>${cat.icon}</span><span>${cat.name}</span>`;
                 btn.onclick = () => selectCategory(idx);
@@ -632,6 +647,93 @@
                     }
                 }
             }
+        }
+
+        // 登録済み料理呼び出しモーダルを開く
+        function openLoadMealModal() {
+            if (!db) {
+                showToast('データベース準備中です');
+                return;
+            }
+            const tx = db.transaction(['meals'], 'readonly');
+            const req = tx.objectStore('meals').getAll();
+
+            req.onsuccess = (e) => {
+                const meals = e.target.result || [];
+                const container = document.getElementById('loadMealList');
+
+                if (meals.length === 0) {
+                    container.innerHTML = '<div class="text-center py-10 text-gray-400 text-sm">まだ保存された料理はありません</div>';
+                } else {
+                    meals.sort((a, b) => a.totalCalorie - b.totalCalorie);
+                    container.innerHTML = '';
+                    meals.forEach(meal => {
+                        const foodDetails = meal.foods.map(f => `${f.name}×${f.quantity || 1}`).join('、');
+                        const card = document.createElement('div');
+                        card.className = 'bg-gray-50 hover:bg-amber-50 active:scale-[0.98] rounded-2xl p-3 border border-gray-200 cursor-pointer transition';
+                        card.onclick = () => {
+                            applyMealToSelection(meal);
+                            closeLoadMealModal();
+                        };
+                        card.innerHTML = `
+                            <div class="flex items-start justify-between gap-2 mb-1">
+                                <h4 class="font-extrabold text-sm text-gray-800">${escapeHTML(meal.name)}</h4>
+                                <span class="shrink-0 bg-emerald-100 text-emerald-800 font-black text-xs px-2 py-0.5 rounded-lg">${meal.totalCalorie} kcal</span>
+                            </div>
+                            <p class="text-[11px] text-gray-500 line-clamp-2">${escapeHTML(foodDetails)}</p>
+                        `;
+                        container.appendChild(card);
+                    });
+                }
+
+                const modal = document.getElementById('loadMealModal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            };
+        }
+
+        function closeLoadMealModal() {
+            const modal = document.getElementById('loadMealModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // 選んだ料理の食材を選択状態(selectedFoodMap)に呼び出す
+        function applyMealToSelection(meal) {
+            let addedFoodMasterCount = 0;
+
+            meal.foods.forEach(mf => {
+                // 既存の食材マスタに同じID、または同じ名前があるか確認
+                let existing = foods.find(f => f.id === mf.id);
+                if (!existing) {
+                    existing = foods.find(f => f.name === mf.name && f.calorie === mf.calorie);
+                }
+                // マスタから削除済みだった場合は復元して追加
+                if (!existing) {
+                    const newId = Date.now() + Math.floor(Math.random() * 10000);
+                    existing = {
+                        id: newId,
+                        name: mf.name,
+                        calorie: mf.calorie,
+                        category: FOOD_CATEGORIES_ONLY.includes(mf.category) ? mf.category : 'その他'
+                    };
+                    foods.push(existing);
+                    addedFoodMasterCount++;
+                }
+
+                const qty = mf.quantity || 1;
+                const currentQty = selectedFoodMap.get(existing.id) || 0;
+                selectedFoodMap.set(existing.id, currentQty + qty);
+            });
+
+            if (addedFoodMasterCount > 0) {
+                localStorage.setItem('simple_tab_calorie_foods', JSON.stringify(foods));
+            }
+
+            switchTab('calc');
+            updateLists();
+            toggleDrawer(true);
+            showToast(`「${meal.name}」の食材を呼び出しました`);
         }
 
         // 食材カードをタップして追加（+1）
@@ -881,7 +983,7 @@
             modal.classList.remove('flex');
         }
 
-        // IndexedDBへ料理を保存
+        // IndexedDBへ料理を新しいレコードとして保存
         function saveMealToIDB() {
             const mealNameInput = document.getElementById('modalMealName');
             const mealName = mealNameInput.value.trim();
@@ -980,6 +1082,11 @@
                     </div>
                 `;
             });
+
+            document.getElementById('detailCallBtn').onclick = () => {
+                closeDetailModal();
+                applyMealToSelection(meal);
+            };
 
             document.getElementById('detailDeleteBtn').onclick = () => {
                 showConfirmDialog(`「${meal.name}」を削除しますか？`, () => {
